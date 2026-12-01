@@ -1,6 +1,6 @@
 // Run: node gmail/test.js   (fixtures paraphrase the real email formats)
 const assert = require('assert');
-const { parseEmail, parseTime, parseBring } = require('./Code.gs.js');
+const { parseEmail, parseTime, parseBring } = (() => { const m = { exports: {} }; new Function('module', require('fs').readFileSync(__dirname + '/Code.gs', 'utf8'))(m); return m.exports; })();
 const D = (s) => new Date(s + 'T09:00:00');
 
 // 1. Personal Growth assembly, relative "next Tuesday 1st December"
