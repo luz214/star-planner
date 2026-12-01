@@ -2,17 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Star Planner</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planner">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main class="band">
-  <section id="login" hidden>
+  <section id="login">
     <h1>Star Planner</h1>
     <p>Sign in with your email. We'll send you a link.</p>
     <form id="loginForm"><input id="email" type="email" required placeholder="you@example.com"><button class="btn go">Send link</button></form>
@@ -28,8 +29,8 @@
     <div id="view"></div>
   </section>
 </main>
-<script src="supabase.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="supabase.js?v=3"></script>
+<script src="config.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

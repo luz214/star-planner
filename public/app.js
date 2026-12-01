@@ -1,5 +1,9 @@
 {
-const cfg = window.PLANNER_CONFIG;
+const cfg = window.PLANNER_CONFIG || {};
+if (!window.supabase || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-PROJECT')) {
+  document.getElementById('loginMsg').textContent = 'Not connected to the database yet.';
+  throw new Error('planner: not configured');
+}
 const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -156,5 +160,5 @@ document.addEventListener('submit', async e => {
 });
 function alertBox(msg) { $('view').insertAdjacentHTML('afterbegin', `<div class="panel" style="border-color:var(--red)">Could not save: ${esc(msg)}</div>`); }
 setInterval(() => { if (family) render(); }, 60_000); // roll over at midnight
-boot();
+boot().catch(err => { $('login').hidden = false; $('loginMsg').textContent = 'Could not reach the server. Check the internet and try again.'; console.error(err); });
 }
