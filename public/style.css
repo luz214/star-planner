@@ -3,12 +3,12 @@
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;margin:0;overflow-x:clip}
 .band{padding:max(24px,env(safe-area-inset-top)) max(5vw,16px) 40px;max-width:1240px;margin:0 auto}
-h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui;margin:0}
-h2{font:800 26px/1.2 "Baloo 2",system-ui;margin:0 0 10px}
+h1{font:800 clamp(34px,5vw,50px)/1.05 ui-rounded,"SF Pro Rounded",system-ui;margin:0}
+h2{font:800 26px/1.2 ui-rounded,"SF Pro Rounded",system-ui;margin:0 0 10px}
 .note{font-size:14px;color:var(--soft)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
 .date{color:var(--soft);font-size:17px;margin-top:6px}
-.score{font:800 44px/1 "Baloo 2",system-ui;color:var(--red);text-align:right;white-space:nowrap}
+.score{font:800 44px/1 ui-rounded,"SF Pro Rounded",system-ui;color:var(--red);text-align:right;white-space:nowrap}
 .score small{display:block;font:14px system-ui;color:var(--soft)}
 .stars{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px;padding:14px;background:var(--card);border:2px solid var(--line);border-radius:20px;min-height:76px}
 .stars svg{width:44px;height:44px;transition:transform .3s}.stars .on{transform:rotate(-12deg) scale(1.1)}
@@ -25,7 +25,7 @@ h2{font:800 26px/1.2 "Baloo 2",system-ui;margin:0 0 10px}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-bottom:20px}
 .row{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px dashed var(--line)}
 .row:first-of-type{border-top:0}
-.time{font:600 22px "Baloo 2",system-ui;white-space:nowrap;color:var(--soft);min-width:3.2em}
+.time{font:600 22px ui-rounded,"SF Pro Rounded",system-ui;white-space:nowrap;color:var(--soft);min-width:3.2em}
 .what b{display:block;font-size:18px}.what span{font-size:14px;color:var(--soft)}
 .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;color:#fff;margin-right:6px}
 .what span.tag{color:#fff}
