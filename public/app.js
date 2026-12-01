@@ -18,7 +18,7 @@ const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = t => t ? t.slice(0,5) : '';
 
-let family = null, child = 'My', items = [], done = new Set(), inbox = [], tab = 'today';
+let family = null, child = 'My', items = [], done = new Set(), inbox = [], reading = [], tab = 'today', readLang = 'English';
 const now = () => new Date();
 const today = () => ymd(now());
 
@@ -45,12 +45,13 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT
 // ---------- data ----------
 async function load() {
   const since = ymd(addDays(now(), -60));
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, r] = await Promise.all([
     sb.from('items').select('*').eq('family_id', family),
     sb.from('done').select('item_id, day').gte('day', since),
-    sb.from('inbox').select('*').eq('family_id', family).eq('status', 'pending').order('created_at')
+    sb.from('inbox').select('*').eq('family_id', family).eq('status', 'pending').order('created_at'),
+    sb.from('reading_log').select('*').eq('family_id', family).gte('day', since).order('created_at')
   ]);
-  items = a.data || []; done = new Set((b.data || []).map(r => r.item_id + '|' + r.day)); inbox = c.data || [];
+  items = a.data || []; done = new Set((b.data || []).map(r => r.item_id + '|' + r.day)); inbox = c.data || []; reading = r.data || [];
   render();
 }
 const keyDay = it => it.kind === 'class' ? today() : (it.on_date || today());
@@ -69,6 +70,51 @@ function homeworkList() {
     .sort((x, y) => x.on_date.localeCompare(y.on_date) || byTime(x, y));
 }
 const activitiesOn = d => onDay(d).filter(it => it.kind === 'class' || it.kind === 'event').sort(byTime);
+
+// ---------- reading ----------
+// Daily reading is built in: it counts as one homework star when at least one book is logged today.
+const LANGS = ['English', 'Mandarin', 'Both'];
+const readOn = d => reading.filter(r => r.day === d);
+function readRow() {
+  const logs = readOn(today()), ok = logs.length > 0;
+  return `<div class="row ${ok?'isdone':''} readrow"><div class="time">Daily</div>
+    <div class="what"><b>Reading</b>
+      <div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select>
+        <input id="readTitle" placeholder="Book title (optional)" autocomplete="off">
+        <label class="btn photo">Photo<input id="readPhoto" type="file" accept="image/*" capture="environment" hidden></label></div>
+      ${logs.length ? `<div class="books">${logs.map(bookCard).join('')}</div>` : ''}</div>
+    <button class="check ${ok?'done':''}" data-read="1" aria-label="Done reading">${ok?'✓':''}</button></div>`;
+}
+const bookCard = r => `<figure class="book">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : `<div class="nophoto">${esc((r.title || r.language).slice(0, 18))}</div>`}
+  <figcaption><span class="lang lang-${esc(r.language)}">${esc(r.language)}</span>${r.title ? ' ' + esc(r.title) : ''}</figcaption></figure>`;
+function weekReading(off) {
+  const mon = addDays(now(), -((now().getDay() + 6) % 7) + off * 7), days = [0,1,2,3,4,5,6].map(i => ymd(addDays(mon, i)));
+  const logs = reading.filter(r => days.includes(r.day)).sort((a, b) => a.day.localeCompare(b.day));
+  const count = l => logs.filter(r => r.language === l).length;
+  return { logs, daysRead: new Set(logs.map(r => r.day)).size, by: LANGS.map(l => [l, count(l)]) };
+}
+function readingSummary(off) {
+  const w = weekReading(off);
+  if (!w.logs.length) return '<div class="empty">No reading logged this week yet.</div>';
+  return `<p class="readstat"><b>${w.daysRead}</b> of 7 days read · ${w.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(' · ')}</p>
+    <div class="books big">${w.logs.map(r => bookCard(r).replace('<figcaption>', `<figcaption><small>${new Date(r.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' })}</small> `)).join('')}</div>`;
+}
+// Shrink a camera photo to a small JPEG so a year of book covers stays tiny.
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.7)); };
+    img.onerror = rej; img.src = url;
+  });
+}
+async function logReading(photo) {
+  const row = { family_id: family, day: today(), language: readLang, title: ($('readTitle')?.value || '').trim(), photo: photo || null };
+  reading.push({ ...row, id: 'tmp' + Date.now() }); render();
+  const { error } = await sb.from('reading_log').insert(row);
+  if (error) alertBox(error.message); else load();
+}
 
 // ---------- views ----------
 const star = on => `<svg viewBox="0 0 24 24" class="${on?'on':''}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z" fill="${on?'var(--sun)':'none'}" stroke="${on?'#e09a00':'var(--line)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
@@ -89,12 +135,12 @@ function vToday() {
   const hw = homeworkList(), acts = activitiesOn(today()), next = activitiesOn(ymd(addDays(now(), 1)));
   const prep = [...new Set(next.flatMap(it => it.bring || []))];
   return `<div class="three">
-    <div class="panel"><h2>Homework</h2>${hw.length ? hw.map(hwRow).join('') : '<div class="empty">No homework. Nice!</div>'}</div>
+    <div class="panel"><h2>Homework</h2>${readRow()}${hw.map(hwRow).join('')}</div>
     <div class="panel"><h2>Activities today</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities today.</div>'}</div>
     <div class="panel prep"><h2>Get ready for tomorrow</h2>
       ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}
       ${next.length ? `<p class="note">For ${next.map(it => esc(it.title)).join(', ')}</p>` : ''}</div>
-  </div>`;
+  </div>${now().getDay() === 0 ? `<div class="panel"><h2>Reading this week</h2>${readingSummary(0)}</div>` : ''}`;
 }
 function vWeek() {
   const start = addDays(now(), -((now().getDay() + 6) % 7)); // Monday
@@ -146,6 +192,9 @@ function overviewText(w) {
     due.forEach(it => lines.push(`  • Due: ${it.title}`));
   });
   if (lines.length === 2) lines.push('Nothing planned this week.');
+  const r = weekReading(weekOff);
+  if (r.logs.length) { lines.push('', `Reading: ${r.daysRead} of 7 days (${r.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(', ')})`);
+    r.logs.forEach(x => lines.push(`  • ${new Date(x.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' })} ${x.language}${x.title ? ': ' + x.title : ''}`)); }
   return lines.join('\n');
 }
 function showOverview() {
@@ -159,16 +208,16 @@ function showOverview() {
   $('overview').innerHTML = `<div class="ov-card" role="dialog" aria-label="Week overview">
     <div class="ov-head"><div><h2>${esc(child)}'s week</h2><div class="note">${label ? label + ': ' : ''}${fmtDay(w.mon)} to ${fmtDay(w.sun)} · ${n} activit${n===1?'y':'ies'}</div></div>
       <div class="btns ov-tools"><button class="btn" data-ov="prev" aria-label="Previous week">‹</button><button class="btn" data-ov="next" aria-label="Next week">›</button><button class="btn" data-ov="copy">Copy text</button><button class="btn" data-ov="print">Print</button><button class="btn go" data-ov="close">Close</button></div></div>
-    ${body}<p class="note" id="ovMsg"></p></div>`;
+    ${body}<div class="ov-read"><h2>Reading</h2>${readingSummary(weekOff)}</div><p class="note" id="ovMsg"></p></div>`;
   $('overview').hidden = false;
 }
 
 const TABS = [['today','Today',vToday],['week','This week',vWeek],['upcoming','Coming up',vUpcoming],['inbox','To confirm',vInbox],['add','+ Add',vAdd]];
 
 function render() {
-  const list = homeworkList(), n = list.filter(isDone).length;
-  $('sc').textContent = n; $('tot').textContent = list.length;
-  $('stars').innerHTML = list.map((_, i) => star(i < n)).join('');
+  const list = homeworkList(), n = list.filter(isDone).length + (readOn(today()).length ? 1 : 0), tot = list.length + 1;
+  $('sc').textContent = n; $('tot').textContent = tot;
+  $('stars').innerHTML = Array.from({ length: tot }, (_, i) => star(i < n)).join('');
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
   $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}">${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}</button>`).join('')
     + `<button class="ov-btn" data-act="overview">Week overview</button>`;
@@ -180,6 +229,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); }
+  else if (d.read) { const logs = readOn(today());
+    if (!logs.length) await logReading(null);
+    else if (b.dataset.sure) { for (const r of logs) await sb.from('reading_log').delete().eq('id', r.id); load(); }
+    else { b.dataset.sure = 1; b.textContent = 'Undo'; b.style.fontSize = '13px'; } }
   else if (d.act === 'overview') { weekOff = 0; showOverview(); }
   else if (d.ov) {
     if (d.ov === 'close') $('overview').hidden = true;
@@ -197,6 +250,10 @@ document.addEventListener('click', async e => {
   else if (d.no) { await sb.from('inbox').update({ status: 'ignored' }).eq('id', d.no); load(); }
   else if (d.act === 'logout') { await sb.auth.signOut(); }
   else if (d.act === 'reset' && sb.demo) { sb.reset(); load(); }
+});
+document.addEventListener('change', async e => {
+  if (e.target.id === 'readLang') readLang = e.target.value;
+  if (e.target.id === 'readPhoto' && e.target.files[0]) { try { await logReading(await shrink(e.target.files[0])); } catch (err) { alertBox('Could not read that photo.'); } }
 });
 document.addEventListener('change', e => { if (e.target.id === 'fKind') { const c = e.target.value === 'class'; $('wDate').hidden = c; $('wDay').hidden = !c; } });
 document.addEventListener('submit', async e => {

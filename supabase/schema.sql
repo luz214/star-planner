@@ -50,6 +50,17 @@ create table inbox (
   unique (family_id, gmail_id)
 );
 
+-- Daily reading: one row per book read. photo is a small JPEG data URL (about 40 KB).
+create table reading_log (
+  id uuid primary key default gen_random_uuid(),
+  family_id uuid not null references families on delete cascade,
+  day date not null,
+  language text not null check (language in ('English','Mandarin','Both')),
+  title text default '',
+  photo text,
+  created_at timestamptz default now()
+);
+
 -- Link a signed-in user to every family that invited their email.
 create or replace function claim_membership() returns void
 language sql security definer set search_path = public as $$
@@ -67,6 +78,7 @@ alter table members  enable row level security;
 alter table items    enable row level security;
 alter table done     enable row level security;
 alter table inbox    enable row level security;
+alter table reading_log enable row level security;
 
 create policy fam on families for all using (id in (select my_families()));
 create policy mem on members  for select using (family_id in (select my_families()));
@@ -74,6 +86,7 @@ create policy itm on items    for all using (family_id in (select my_families())
 create policy dn  on done     for all using (item_id in (select id from items where family_id in (select my_families())))
                              with check (item_id in (select id from items where family_id in (select my_families())));
 create policy inb on inbox    for all using (family_id in (select my_families()));
+create policy rdg on reading_log for all using (family_id in (select my_families())) with check (family_id in (select my_families()));
 
 -- Realtime so Mom, Dad and the iPad update each other instantly.
-alter publication supabase_realtime add table items, done, inbox;
+alter publication supabase_realtime add table items, done, inbox, reading_log;
