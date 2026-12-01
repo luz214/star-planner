@@ -18,7 +18,7 @@ const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = t => t ? t.slice(0,5) : '';
 
-let family = null, child = 'My', items = [], done = new Set(), inbox = [], reading = [], tab = 'today', readLang = 'English';
+let family = null, child = 'My', items = [], done = new Set(), inbox = [], reading = [], seesaw = [], tab = 'today', readLang = 'English';
 const now = () => new Date();
 const today = () => ymd(now());
 
@@ -45,13 +45,14 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT
 // ---------- data ----------
 async function load() {
   const since = ymd(addDays(now(), -60));
-  const [a, b, c, r] = await Promise.all([
+  const [a, b, c, r, ss] = await Promise.all([
     sb.from('items').select('*').eq('family_id', family),
     sb.from('done').select('item_id, day').gte('day', since),
     sb.from('inbox').select('*').eq('family_id', family).eq('status', 'pending').order('created_at'),
-    sb.from('reading_log').select('*').eq('family_id', family).gte('day', since).order('created_at')
+    sb.from('reading_log').select('*').eq('family_id', family).gte('day', since).order('created_at'),
+    sb.from('seesaw_check').select('*').eq('family_id', family).gte('week_start', since)
   ]);
-  items = a.data || []; done = new Set((b.data || []).map(r => r.item_id + '|' + r.day)); inbox = c.data || []; reading = r.data || [];
+  items = a.data || []; done = new Set((b.data || []).map(r => r.item_id + '|' + r.day)); inbox = c.data || []; reading = r.data || []; seesaw = ss.data || [];
   render();
 }
 const keyDay = it => it.kind === 'class' ? today() : (it.on_date || today());
@@ -151,10 +152,32 @@ function vWeek() {
     return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(it.title)}<br><i>${esc(hm(it.start_time))}</i></span><button class="x" data-del="${it.id}" aria-label="Delete">✕</button></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
     <p class="note">Weekly classes repeat every week. Tap ✕ to delete.</p>`;
 }
-function vUpcoming() {
-  const t = today(), end = ymd(addDays(now(), 45));
-  const list = items.filter(it => it.on_date && it.on_date > t && it.on_date <= end).sort((x, y) => (x.on_date + (x.start_time||'')).localeCompare(y.on_date + (y.start_time||'')));
-  return `<div class="panel"><h2>Coming up</h2>${list.length ? list.map(it => `<div class="row"><div class="time">${esc(it.on_date.slice(5).replace('-','/'))}</div><div class="what"><b>${esc(it.title)}</b><span>${tag(it)}${esc([hm(it.start_time), it.notes].filter(Boolean).join(' · '))}</span>${bring(it)}</div><button class="btn" data-del="${it.id}">Delete</button></div>`).join('') : '<div class="empty">Nothing in the next 45 days.</div>'}</div>`;
+// Seesaw: the school posts homework every Thursday for these subjects. One checklist per week (Thu to Wed).
+const SUBJECTS = ['Math', 'Music', 'Mandarin', 'English'];
+const ssWeek = (off = 0) => ymd(addDays(now(), -((now().getDay() + 3) % 7) + off * 7)); // most recent Thursday
+const ssGet = (wk, subj) => seesaw.find(r => r.week_start === wk && r.subject === subj);
+const ssTodo = () => SUBJECTS.filter(x => !ssGet(ssWeek(), x)?.done).length;
+function ssRow(wk, subj, editable) {
+  const r = ssGet(wk, subj), d = !!r?.done;
+  return `<div class="row ${d?'isdone':''}"><div class="subj subj-${subj}">${subj}</div>
+    <div class="what">${editable ? `<input class="ssnote" data-wk="${wk}" data-subj="${subj}" value="${esc(r?.note || '')}" placeholder="What is the task? (optional)" autocomplete="off">` : `<span>${esc(r?.note || '')}</span>`}</div>
+    <button class="check ${d?'done':''}" data-ss="${subj}" data-wk="${wk}" aria-label="${subj} posted on Seesaw">${d?'✓':''}</button></div>`;
+}
+function vSeesaw() {
+  const wk = ssWeek(), last = ssWeek(-1), n = SUBJECTS.length - ssTodo();
+  const lastMissing = SUBJECTS.filter(x => !ssGet(last, x)?.done);
+  const thu = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return `<div class="grid"><div class="panel"><h2>Seesaw this week</h2>
+      <p class="note">Posted ${thu(wk)} · <b>${n} of ${SUBJECTS.length}</b> done</p>
+      ${SUBJECTS.map(x => ssRow(wk, x, true)).join('')}
+      <p class="note">Tick each subject once it is posted on Seesaw. <a href="https://app.seesaw.me" target="_blank" rel="noopener">Open Seesaw</a></p></div>
+    <div class="panel"><h2>Last week</h2><p class="note">Posted ${thu(last)} · ${lastMissing.length ? `missing: ${lastMissing.join(', ')}` : 'all done'}</p>
+      ${SUBJECTS.map(x => ssRow(last, x, false)).join('')}</div></div>`;
+}
+async function ssSave(wk, subj, patch) {
+  const r = ssGet(wk, subj);
+  if (r) { Object.assign(r, patch); await sb.from('seesaw_check').update(patch).match({ family_id: family, week_start: wk, subject: subj }); }
+  else { const row = { family_id: family, week_start: wk, subject: subj, done: false, note: '', ...patch }; seesaw.push(row); await sb.from('seesaw_check').insert(row); }
 }
 function vInbox() {
   return `<div class="panel"><h2>Found in Gmail</h2><p class="note">Nothing here reaches ${esc(child)}'s list until you tap Add.</p>${inbox.length ? inbox.map(m => { const s = m.suggestion;
@@ -195,14 +218,14 @@ function showOverview() {
   $('overview').hidden = false;
 }
 
-const TABS = [['today','Today',vToday],['week','This week',vWeek],['upcoming','Coming up',vUpcoming],['inbox','To confirm',vInbox],['add','+ Add',vAdd]];
+const TABS = [['today','Today',vToday],['week','This week',vWeek],['seesaw','Seesaw',vSeesaw],['inbox','To confirm',vInbox],['add','+ Add',vAdd]];
 
 function render() {
   const list = homeworkList(), n = list.filter(isDone).length + (readOn(today()).length ? 1 : 0), tot = list.length + 1;
   $('sc').textContent = n; $('tot').textContent = tot;
   $('stars').innerHTML = Array.from({ length: tot }, (_, i) => star(i < n)).join('');
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
-  $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}">${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}</button>`).join('')
+  $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}">${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}${k==='seesaw' && ssTodo() ? `<span class="badge">${ssTodo()}</span>` : ''}</button>`).join('')
     + `<button class="ov-btn" data-act="overview">Weekly books</button>`;
   $('view').innerHTML = TABS.find(x => x[0] === tab)[2]();
 }
@@ -216,6 +239,7 @@ document.addEventListener('click', async e => {
     if (!logs.length) await logReading(null);
     else if (b.dataset.sure) { for (const r of logs) await sb.from('reading_log').delete().eq('id', r.id); load(); }
     else { b.dataset.sure = 1; b.textContent = 'Undo'; b.style.fontSize = '13px'; } }
+  else if (d.ss) { const r = ssGet(d.wk, d.ss); render(); await ssSave(d.wk, d.ss, { done: !r?.done }); render(); }
   else if (d.act === 'overview') { weekOff = 0; showOverview(); }
   else if (d.ov) {
     if (d.ov === 'close') $('overview').hidden = true;
@@ -235,6 +259,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.id === 'readLang') readLang = e.target.value;
+  if (e.target.classList.contains('ssnote')) await ssSave(e.target.dataset.wk, e.target.dataset.subj, { note: e.target.value.trim() });
   if (e.target.id === 'readPhoto' && e.target.files[0]) { try { await logReading(await shrink(e.target.files[0])); } catch (err) { alertBox('Could not read that photo.'); } }
 });
 document.addEventListener('change', e => { if (e.target.id === 'fKind') { const c = e.target.value === 'class'; $('wDate').hidden = c; $('wDay').hidden = !c; } });
@@ -246,7 +271,7 @@ document.addEventListener('submit', async e => {
     on_date: kind === 'class' ? null : $('fDate').value, weekday: kind === 'class' ? +$('fDay').value : null };
   const { error } = await sb.from('items').insert(row);
   if (error) { alertBox(error.message); return; }
-  tab = kind === 'class' ? 'week' : (row.on_date === today() ? 'today' : 'upcoming'); load();
+  tab = kind === 'class' ? 'week' : 'today'; load();
 });
 function alertBox(msg) { $('view').insertAdjacentHTML('afterbegin', `<div class="panel" style="border-color:var(--red)">Could not save: ${esc(msg)}</div>`); }
 setInterval(() => { if (family) render(); }, 60_000); // roll over at midnight

@@ -91,3 +91,7 @@ input,select,textarea{font:16px system-ui;padding:10px;border-radius:10px;border
 .book .pg{display:block;color:var(--ink);font-weight:600}
 .btn:disabled{opacity:.4;cursor:default}
 .ov-card .books.big{margin-bottom:8px}
+.subj{font-weight:700;font-size:17px;color:#fff;border-radius:12px;padding:8px 10px;min-width:6.2em;text-align:center}
+.subj-Math{background:var(--sky)}.subj-Music{background:var(--plum)}.subj-Mandarin{background:var(--red)}.subj-English{background:var(--grass)}
+.ssnote{min-height:44px}
+.row.isdone .subj{opacity:.55}

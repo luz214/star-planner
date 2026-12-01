@@ -1,7 +1,7 @@
 // Sample-data mode: a tiny in-memory stand-in for Supabase, saved in this browser only.
 // Used before the database is connected, or anytime with #demo in the address.
 window.makeDemoClient = function () {
-  const KEY = 'planner-demo-v3';
+  const KEY = 'planner-demo-v5';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
   const dow = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDay(); };
@@ -23,6 +23,10 @@ window.makeDemoClient = function () {
       { id: 'e2', family_id: F, kind: 'event', title: 'Science Museum trip', notes: 'Be at school 8:15', on_date: day(3), start_time: '08:15:00', bring: ['Uniform', 'Lunch box', 'Permission slip'] }
     ],
     done: [],
+    seesaw_check: (() => { const thu = n => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 3) % 7) + n * 7); return ymd(d); };
+      return [{ family_id: F, week_start: thu(0), subject: 'Math', done: true, note: 'Fractions video' },
+              { family_id: F, week_start: thu(0), subject: 'Mandarin', done: false, note: 'Read the poem aloud' },
+              ...['Math', 'Music', 'English'].map(s => ({ family_id: F, week_start: thu(-1), subject: s, done: true, note: '' }))]; })(),
     reading_log: [
       { id: 'r1', family_id: F, day: day(-2), language: 'English', title: 'Dog Man', pages: 30, photo: null, created_at: '1' },
       { id: 'r2', family_id: F, day: day(-1), language: 'Mandarin', title: '马不停蹄', pages: 12, photo: null, created_at: '2' }
