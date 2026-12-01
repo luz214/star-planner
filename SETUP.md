@@ -35,3 +35,12 @@
    - `SCHOOL_DOMAIN`：学校邮箱后缀，比如 school.org
 4. 回到代码页，上面函数选 `install`，点 Run，按提示允许访问 Gmail。
 5. 以后每 15 分钟它会看一次新邮件。学校的邮件和你打了 **Planner** 标签的邮件（比如活动报名确认），会出现在 app 的 "To confirm" 里，你点 Add 才会加到孩子的日程。
+
+## 如果 Supabase 暂停了怎么办
+Supabase 免费版连续 7 天没有任何访问会暂停。第 4 步装好的 Gmail 导入每 15 分钟会访问一次数据库，所以放假一个月没人打开 app 也不会暂停。
+
+万一真的暂停了（app 打开后一直转圈或提示出错）：
+1. 打开 https://supabase.com/dashboard 登录。
+2. 点你的项目，页面上会有 **Restore project** 按钮，点一下。
+3. 等几分钟就恢复了，数据都还在（暂停 90 天内都能恢复）。
+Supabase 也会在暂停前给你发邮件提醒。

@@ -114,6 +114,7 @@ function parseEmail(msg) {
 function run() {
   var p = PropertiesService.getScriptProperties();
   var me = Session.getActiveUser().getEmail().toLowerCase();
+  keepAwake(p);
   var label = GmailApp.getUserLabelByName('Planner');
   GmailApp.search(searchQuery(), 0, 50).forEach(function (thread) {
     var msgs = thread.getMessages(), last = msgs[msgs.length - 1], first = msgs[0];
@@ -132,6 +133,12 @@ function run() {
       });
     });
   });
+}
+
+/** A tiny read every run, so the free Supabase project never counts as idle (it pauses after 7 idle days). */
+function keepAwake(p) {
+  UrlFetchApp.fetch(p.getProperty('SUPABASE_URL') + '/rest/v1/families?select=id&limit=1', { muteHttpExceptions: true,
+    headers: { apikey: p.getProperty('SUPABASE_SERVICE_KEY'), Authorization: 'Bearer ' + p.getProperty('SUPABASE_SERVICE_KEY') } });
 }
 
 /** Run this once by hand: it sets up the 15-minute timer. */
