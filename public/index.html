@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Star Planner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="band">
+  <section id="login" hidden>
+    <h1>Star Planner</h1>
+    <p>Sign in with your email. We'll send you a link.</p>
+    <form id="loginForm"><input id="email" type="email" required placeholder="you@example.com"><button class="btn go">Send link</button></form>
+    <p id="loginMsg" class="note"></p>
+  </section>
+  <section id="app" hidden>
+    <div class="top">
+      <div><h1 id="hello">Today</h1><div class="date" id="date"></div></div>
+      <div class="score"><span id="sc">0</span>/<span id="tot">0</span><small>stars today</small></div>
+    </div>
+    <div class="stars" id="stars"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
