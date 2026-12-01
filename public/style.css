@@ -89,3 +89,5 @@ input,select,textarea{font:16px system-ui;padding:10px;border-radius:10px;border
 .what span.lang,.book span.lang{color:#fff}
 .readctl input.pages{flex:0 0 6em}
 .book .pg{display:block;color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.ov-card .books.big{margin-bottom:8px}

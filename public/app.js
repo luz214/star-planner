@@ -147,9 +147,9 @@ function vToday() {
 function vWeek() {
   const start = addDays(now(), -((now().getDay() + 6) % 7)); // Monday
   return `<div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(start, i), s = ymd(d);
-    const list = onDay(s).sort((x, y) => (x.start_time || '99').localeCompare(y.start_time || '99'));
+    const list = activitiesOn(s);
     return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(it.title)}<br><i>${esc(hm(it.start_time))}</i></span><button class="x" data-del="${it.id}" aria-label="Delete">✕</button></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
-    <p class="note">Weekly class (activity)es repeat every week. Tap ✕ to delete.</p>`;
+    <p class="note">Weekly classes repeat every week. Tap ✕ to delete.</p>`;
 }
 function vUpcoming() {
   const t = today(), end = ymd(addDays(now(), 45));
@@ -173,44 +173,25 @@ function vAdd() {
     <div style="align-self:end"><button class="btn go">Save</button></div></form></div>
     <p class="note">${sb.demo ? 'Sample data mode: changes stay on this device only. <button class="btn" data-act="reset">Reset sample data</button> ' : 'Signed in. '}<button class="btn" data-act="logout">${sb.demo ? 'Leave sample mode' : 'Sign out'}</button></p>`;
 }
-// ---------- weekly overview ----------
+// ---------- weekly books ----------
 let weekOff = 0;
-const fmtDay = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-function weekData(off) {
-  const mon = addDays(now(), -((now().getDay() + 6) % 7) + off * 7);
-  const days = [0,1,2,3,4,5,6].map(i => {
-    const d = addDays(mon, i), s = ymd(d), list = onDay(s);
-    return { d, s, acts: list.filter(it => it.kind === 'class' || it.kind === 'event').sort(byTime),
-      due: list.filter(it => it.kind === 'homework' || it.kind === 'library') };
-  });
-  return { mon, sun: addDays(mon, 6), days };
-}
-function overviewText(w) {
-  const lines = [`${child}'s week: ${fmtDay(w.mon)} to ${fmtDay(w.sun)}`, ''];
-  w.days.forEach(({ d, acts, due }) => {
-    if (!acts.length && !due.length) return;
-    lines.push(fmtDay(d));
-    acts.forEach(it => lines.push(`  • ${hm(it.start_time) || 'All day'} ${it.title}${it.notes ? ` (${it.notes})` : ''}${it.bring?.length ? `. Bring: ${it.bring.join(', ')}` : ''}`));
-    due.forEach(it => lines.push(`  • Due: ${it.title}`));
-  });
-  if (lines.length === 2) lines.push('Nothing planned this week.');
-  const r = weekReading(weekOff);
-  if (r.logs.length) { lines.push('', `Reading: ${r.daysRead} of 7 days${r.pages ? `, ${r.pages} pages` : ''} (${r.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(', ')})`);
-    r.logs.forEach(x => lines.push(`  • ${new Date(x.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' })} ${x.language}${x.title ? ': ' + x.title : ''}${x.pages ? `, ${x.pages} pages` : ''}`)); }
+const fmtDay = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const weekRange = off => { const mon = addDays(now(), -((now().getDay() + 6) % 7) + off * 7); return [mon, addDays(mon, 6)]; };
+function booksText(off) {
+  const [mon, sun] = weekRange(off), r = weekReading(off);
+  const lines = [`${child}'s books: ${fmtDay(mon)} to ${fmtDay(sun)}`];
+  if (!r.logs.length) return lines.concat('No books logged.').join('\n');
+  lines.push(`Read on ${r.daysRead} of 7 days${r.pages ? `, ${r.pages} pages` : ''}`, '');
+  r.logs.forEach(x => lines.push(`• ${x.title || '(no title)'} (${x.language}${x.pages ? `, ${x.pages} pages` : ''})`));
   return lines.join('\n');
 }
 function showOverview() {
-  const w = weekData(weekOff), n = w.days.reduce((a, x) => a + x.acts.length, 0);
-  const label = weekOff === 0 ? 'This week' : weekOff === 1 ? 'Next week' : weekOff === -1 ? 'Last week' : '';
-  const body = w.days.map(({ d, s, acts, due }) => `<div class="ov-day ${s===today()?'today':''}">
-      <div class="ov-date"><b>${d.toLocaleDateString('en-GB', { weekday: 'long' })}</b><span>${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>
-      <div class="ov-list">${acts.map(it => `<div class="ov-act"><span class="time">${esc(hm(it.start_time) || 'All day')}</span><div><b>${esc(it.title)}</b>${it.notes ? `<span class="note"> ${esc(it.notes)}</span>` : ''}${bring(it)}</div></div>`).join('')}
-        ${due.map(it => `<div class="ov-due">Due: ${esc(it.title)}</div>`).join('')}
-        ${!acts.length && !due.length ? '<span class="note">Free</span>' : ''}</div></div>`).join('');
-  $('overview').innerHTML = `<div class="ov-card" role="dialog" aria-label="Week overview">
-    <div class="ov-head"><div><h2>${esc(child)}'s week</h2><div class="note">${label ? label + ': ' : ''}${fmtDay(w.mon)} to ${fmtDay(w.sun)} · ${n} activit${n===1?'y':'ies'}</div></div>
-      <div class="btns ov-tools"><button class="btn" data-ov="prev" aria-label="Previous week">‹</button><button class="btn" data-ov="next" aria-label="Next week">›</button><button class="btn" data-ov="copy">Copy text</button><button class="btn" data-ov="print">Print</button><button class="btn go" data-ov="close">Close</button></div></div>
-    ${body}<div class="ov-read"><h2>Reading</h2>${readingSummary(weekOff)}</div><p class="note" id="ovMsg"></p></div>`;
+  const [mon, sun] = weekRange(weekOff);
+  const label = weekOff === 0 ? 'This week' : weekOff === -1 ? 'Last week' : '';
+  $('overview').innerHTML = `<div class="ov-card" role="dialog" aria-label="Weekly books">
+    <div class="ov-head"><div><h2>${esc(child)}'s books</h2><div class="note">${label ? label + ': ' : ''}${fmtDay(mon)} to ${fmtDay(sun)}</div></div>
+      <div class="btns ov-tools"><button class="btn" data-ov="prev" aria-label="Previous week">‹</button><button class="btn" data-ov="next" aria-label="Next week" ${weekOff >= 0 ? 'disabled' : ''}>›</button><button class="btn" data-ov="copy">Copy text</button><button class="btn go" data-ov="close">Close</button></div></div>
+    ${readingSummary(weekOff)}<p class="note" id="ovMsg"></p></div>`;
   $('overview').hidden = false;
 }
 
@@ -222,7 +203,7 @@ function render() {
   $('stars').innerHTML = Array.from({ length: tot }, (_, i) => star(i < n)).join('');
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
   $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}">${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}</button>`).join('')
-    + `<button class="ov-btn" data-act="overview">Week overview</button>`;
+    + `<button class="ov-btn" data-act="overview">Weekly books</button>`;
   $('view').innerHTML = TABS.find(x => x[0] === tab)[2]();
 }
 
@@ -239,8 +220,7 @@ document.addEventListener('click', async e => {
   else if (d.ov) {
     if (d.ov === 'close') $('overview').hidden = true;
     else if (d.ov === 'prev' || d.ov === 'next') { weekOff += d.ov === 'next' ? 1 : -1; showOverview(); }
-    else if (d.ov === 'print') window.print();
-    else if (d.ov === 'copy') { try { await navigator.clipboard.writeText(overviewText(weekData(weekOff))); $('ovMsg').textContent = 'Copied. Paste it into WeChat or a message.'; } catch (err) { $('ovMsg').textContent = 'Could not copy on this device.'; } }
+    else if (d.ov === 'copy') { try { await navigator.clipboard.writeText(booksText(weekOff)); $('ovMsg').textContent = 'Copied. Paste it into WeChat or a message.'; } catch (err) { $('ovMsg').textContent = 'Could not copy on this device.'; } }
   }
   else if (d.done) { const it = items.find(x => x.id === d.done), day = keyDay(it), k = it.id + '|' + day;
     if (done.has(k)) { done.delete(k); render(); await sb.from('done').delete().match({ item_id: it.id, day }); }
