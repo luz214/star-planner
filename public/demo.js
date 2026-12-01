@@ -1,7 +1,7 @@
 // Sample-data mode: a tiny in-memory stand-in for Supabase, saved in this browser only.
 // Used before the database is connected, or anytime with #demo in the address.
 window.makeDemoClient = function () {
-  const KEY = 'planner-demo-v2';
+  const KEY = 'planner-demo-v3';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
   const dow = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDay(); };
@@ -24,8 +24,8 @@ window.makeDemoClient = function () {
     ],
     done: [],
     reading_log: [
-      { id: 'r1', family_id: F, day: day(-2), language: 'English', title: 'Dog Man', photo: null, created_at: '1' },
-      { id: 'r2', family_id: F, day: day(-1), language: 'Mandarin', title: '马不停蹄', photo: null, created_at: '2' }
+      { id: 'r1', family_id: F, day: day(-2), language: 'English', title: 'Dog Man', pages: 30, photo: null, created_at: '1' },
+      { id: 'r2', family_id: F, day: day(-1), language: 'Mandarin', title: '马不停蹄', pages: 12, photo: null, created_at: '2' }
     ],
     inbox: [{ id: 'i1', family_id: F, gmail_id: 'x', status: 'pending', sender: 'School office', subject: 'Holiday concert',
       suggestion: { kind: 'event', title: 'Holiday concert', on_date: day(10), start_time: '18:00:00', notes: 'Wear white shirt, black trousers', bring: [] } }]

@@ -87,3 +87,5 @@ input,select,textarea{font:16px system-ui;padding:10px;border-radius:10px;border
 .readstat{margin:0 0 6px;font-size:17px}
 .ov-read{border-top:1px dashed var(--line);padding-top:12px}
 .what span.lang,.book span.lang{color:#fff}
+.readctl input.pages{flex:0 0 6em}
+.book .pg{display:block;color:var(--ink);font-weight:600}

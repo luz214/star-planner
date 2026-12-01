@@ -57,6 +57,7 @@ create table reading_log (
   day date not null,
   language text not null check (language in ('English','Mandarin','Both')),
   title text default '',
+  pages smallint check (pages between 1 and 999),
   photo text,
   created_at timestamptz default now()
 );

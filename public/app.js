@@ -81,22 +81,23 @@ function readRow() {
     <div class="what"><b>Reading</b>
       <div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select>
         <input id="readTitle" placeholder="Book title (optional)" autocomplete="off">
+        <input id="readPages" type="number" inputmode="numeric" min="1" max="999" placeholder="Pages" aria-label="Pages read" class="pages">
         <label class="btn photo">Photo<input id="readPhoto" type="file" accept="image/*" capture="environment" hidden></label></div>
       ${logs.length ? `<div class="books">${logs.map(bookCard).join('')}</div>` : ''}</div>
     <button class="check ${ok?'done':''}" data-read="1" aria-label="Done reading">${ok?'✓':''}</button></div>`;
 }
 const bookCard = r => `<figure class="book">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : `<div class="nophoto">${esc((r.title || r.language).slice(0, 18))}</div>`}
-  <figcaption><span class="lang lang-${esc(r.language)}">${esc(r.language)}</span>${r.title ? ' ' + esc(r.title) : ''}</figcaption></figure>`;
+  <figcaption><span class="lang lang-${esc(r.language)}">${esc(r.language)}</span>${r.title ? ' ' + esc(r.title) : ''}${r.pages ? ` <span class="pg">${+r.pages} pages</span>` : ''}</figcaption></figure>`;
 function weekReading(off) {
   const mon = addDays(now(), -((now().getDay() + 6) % 7) + off * 7), days = [0,1,2,3,4,5,6].map(i => ymd(addDays(mon, i)));
   const logs = reading.filter(r => days.includes(r.day)).sort((a, b) => a.day.localeCompare(b.day));
   const count = l => logs.filter(r => r.language === l).length;
-  return { logs, daysRead: new Set(logs.map(r => r.day)).size, by: LANGS.map(l => [l, count(l)]) };
+  return { logs, daysRead: new Set(logs.map(r => r.day)).size, by: LANGS.map(l => [l, count(l)]), pages: logs.reduce((a, r) => a + (+r.pages || 0), 0) };
 }
 function readingSummary(off) {
   const w = weekReading(off);
   if (!w.logs.length) return '<div class="empty">No reading logged this week yet.</div>';
-  return `<p class="readstat"><b>${w.daysRead}</b> of 7 days read · ${w.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(' · ')}</p>
+  return `<p class="readstat"><b>${w.daysRead}</b> of 7 days read${w.pages ? ` · <b>${w.pages}</b> pages` : ''} · ${w.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(' · ')}</p>
     <div class="books big">${w.logs.map(r => bookCard(r).replace('<figcaption>', `<figcaption><small>${new Date(r.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' })}</small> `)).join('')}</div>`;
 }
 // Shrink a camera photo to a small JPEG so a year of book covers stays tiny.
@@ -110,7 +111,8 @@ function shrink(file) {
   });
 }
 async function logReading(photo) {
-  const row = { family_id: family, day: today(), language: readLang, title: ($('readTitle')?.value || '').trim(), photo: photo || null };
+  const pg = parseInt($('readPages')?.value, 10);
+  const row = { family_id: family, day: today(), language: readLang, title: ($('readTitle')?.value || '').trim(), pages: pg > 0 ? pg : null, photo: photo || null };
   reading.push({ ...row, id: 'tmp' + Date.now() }); render();
   const { error } = await sb.from('reading_log').insert(row);
   if (error) alertBox(error.message); else load();
@@ -193,8 +195,8 @@ function overviewText(w) {
   });
   if (lines.length === 2) lines.push('Nothing planned this week.');
   const r = weekReading(weekOff);
-  if (r.logs.length) { lines.push('', `Reading: ${r.daysRead} of 7 days (${r.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(', ')})`);
-    r.logs.forEach(x => lines.push(`  • ${new Date(x.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' })} ${x.language}${x.title ? ': ' + x.title : ''}`)); }
+  if (r.logs.length) { lines.push('', `Reading: ${r.daysRead} of 7 days${r.pages ? `, ${r.pages} pages` : ''} (${r.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(', ')})`);
+    r.logs.forEach(x => lines.push(`  • ${new Date(x.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' })} ${x.language}${x.title ? ': ' + x.title : ''}${x.pages ? `, ${x.pages} pages` : ''}`)); }
   return lines.join('\n');
 }
 function showOverview() {
