@@ -149,7 +149,7 @@ function vWeek() {
   const start = addDays(now(), -((now().getDay() + 6) % 7)); // Monday
   return `<div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(start, i), s = ymd(d);
     const list = activitiesOn(s);
-    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(it.title)}<br><i>${esc(hm(it.start_time))}</i></span><button class="x" data-del="${it.id}" aria-label="Delete">✕</button></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
+    return `<div class="day ${s===today()?'today':''}"><h3>${d.toLocaleDateString('en-GB', { weekday: 'long' })}<small>${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</small></h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(it.title)}<br><i>${esc(hm(it.start_time))}</i></span><button class="x" data-del="${it.id}" aria-label="Delete">✕</button></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
     <p class="note">Weekly classes repeat every week. Tap ✕ to delete.</p>`;
 }
 // Seesaw: the school posts homework every Thursday for these subjects. One checklist per week (Thu to Wed).

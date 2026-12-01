@@ -1,14 +1,14 @@
 // Sample-data mode: a tiny in-memory stand-in for Supabase, saved in this browser only.
 // Used before the database is connected, or anytime with #demo in the address.
 window.makeDemoClient = function () {
-  const KEY = 'planner-demo-v5';
+  const KEY = 'planner-demo-v6';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
   const dow = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDay(); };
   const F = 'demo-family';
   const seed = () => ({
-    families: [{ id: F, child_name: 'Sam' }],
-    members: [{ family_id: F, email: 'demo', user_id: 'demo', families: { child_name: 'Sam' } }],
+    families: [{ id: F, child_name: 'Aria' }],
+    members: [{ family_id: F, email: 'demo', user_id: 'demo', families: { child_name: 'Aria' } }],
     items: [
       { id: 'a1', family_id: F, kind: 'homework', title: 'Math workbook p.24–25', notes: '', on_date: day(0), bring: [] },
       { id: 'a2', family_id: F, kind: 'homework', title: 'Read for 20 minutes', notes: '', on_date: day(0), bring: [] },
