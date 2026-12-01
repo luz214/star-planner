@@ -16,6 +16,11 @@ h2{font:800 26px/1.2 "Baloo 2",system-ui;margin:0 0 10px}
 .tabs button{font:600 16px system-ui;padding:10px 16px;min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .badge{background:var(--red);color:#fff;border-radius:999px;padding:0 7px;font-size:13px;margin-left:4px}
+.three{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.act{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.act:first-of-type{border-top:0}
+.time.late{color:var(--red)}
+.prep .bring span{font-size:17px;padding:8px 14px}
 .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-bottom:20px}
 .row{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px dashed var(--line)}
@@ -43,6 +48,13 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 input,select,textarea{font:16px system-ui;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 #loginForm{display:flex;gap:8px;flex-wrap:wrap;max-width:480px;margin-top:16px}#loginForm input{flex:1 1 240px}
 .empty{color:var(--soft);padding:12px 0}
+.three{}
+@media(max-width:1000px){.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.three>.panel:first-child{grid-column:1/-1}}
 @media(max-width:900px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.score{text-align:left}}
+@media(max-width:720px){.three{grid-template-columns:minmax(0,1fr)}.three{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.act{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.act:first-of-type{border-top:0}
+.time.late{color:var(--red)}
+.prep .bring span{font-size:17px;padding:8px 14px}
+.grid{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.score{text-align:left}}
 @media(prefers-reduced-motion:reduce){.stars svg{transition:none}}

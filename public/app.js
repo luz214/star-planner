@@ -52,39 +52,48 @@ function onDay(dateStr) {
   const dow = new Date(dateStr + 'T12:00').getDay();
   return items.filter(it => it.kind === 'class' ? it.weekday === dow : it.on_date === dateStr);
 }
-function todayList() {
-  const t = today();
-  const list = onDay(t);
-  // unfinished homework and library returns from earlier days stay on Today until ticked
-  items.filter(it => (it.kind === 'homework' || it.kind === 'library') && it.on_date && it.on_date < t && !isDone(it)).forEach(it => list.push(it));
-  return list.sort((x, y) => (x.start_time || '99').localeCompare(y.start_time || '99'));
+const byTime = (x, y) => (x.start_time || '99').localeCompare(y.start_time || '99');
+// Homework (and library returns): due today or tomorrow, plus anything late and not yet done.
+function homeworkList() {
+  const t = today(), tm = ymd(addDays(now(), 1));
+  return items.filter(it => (it.kind === 'homework' || it.kind === 'library') && it.on_date &&
+      (it.on_date === t || it.on_date === tm || (it.on_date < t && !isDone(it))))
+    .sort((x, y) => x.on_date.localeCompare(y.on_date) || byTime(x, y));
 }
+const activitiesOn = d => onDay(d).filter(it => it.kind === 'class' || it.kind === 'event').sort(byTime);
 
 // ---------- views ----------
 const star = on => `<svg viewBox="0 0 24 24" class="${on?'on':''}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z" fill="${on?'var(--sun)':'none'}" stroke="${on?'#e09a00':'var(--line)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 const bring = it => it.bring?.length ? `<div class="bring">${it.bring.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '';
 const tag = it => `<span class="tag" style="background:${COL[it.kind]}">${KIND[it.kind]}</span>`;
 
-function row(it) {
-  const t = today(), late = it.on_date && it.on_date < t && it.kind !== 'class';
-  const sub = [late ? `was due ${it.on_date}` : '', it.notes].filter(Boolean).join(' · ');
-  return `<div class="row ${isDone(it)?'isdone':''}"><div class="time">${esc(hm(it.start_time) || (late ? 'Late' : 'Today'))}</div>
-    <div class="what"><b>${esc(it.title)}</b><span>${tag(it)}${esc(sub)}</span>${bring(it)}</div>
+function hwRow(it) {
+  const t = today(), when = it.on_date < t ? 'Late' : it.on_date === t ? 'Today' : 'Tomorrow';
+  return `<div class="row ${isDone(it)?'isdone':''}"><div class="time ${when==='Late'?'late':''}">${when}</div>
+    <div class="what"><b>${esc(it.title)}</b><span>${it.kind === 'library' ? tag(it) : ''}${esc(it.notes)}</span></div>
     <button class="check ${isDone(it)?'done':''}" data-done="${it.id}" aria-label="Done">${isDone(it)?'✓':''}</button></div>`;
 }
+function actRow(it) {
+  return `<div class="act"><div class="time">${esc(hm(it.start_time) || 'All day')}</div>
+    <div class="what"><b>${esc(it.title)}</b><span>${esc(it.notes)}</span></div></div>`;
+}
 function vToday() {
-  const list = todayList();
-  const tm = ymd(addDays(now(), 1));
-  const next = onDay(tm).filter(it => it.kind === 'event' || it.bring?.length);
-  return `<div class="grid"><div class="panel"><h2>To do today</h2>${list.length ? list.map(row).join('') : '<div class="empty">Nothing today. Enjoy!</div>'}</div>
-    <div class="panel"><h2>Pack for tomorrow</h2>${next.length ? next.map(it => `<div class="what" style="margin-bottom:14px"><b>${esc(hm(it.start_time))} ${esc(it.title)}</b><span>${esc(it.notes)}</span>${bring(it)}</div>`).join('') : '<div class="empty">Nothing special tomorrow.</div>'}</div></div>`;
+  const hw = homeworkList(), acts = activitiesOn(today()), next = activitiesOn(ymd(addDays(now(), 1)));
+  const prep = [...new Set(next.flatMap(it => it.bring || []))];
+  return `<div class="three">
+    <div class="panel"><h2>Homework</h2>${hw.length ? hw.map(hwRow).join('') : '<div class="empty">No homework. Nice!</div>'}</div>
+    <div class="panel"><h2>Activities today</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities today.</div>'}</div>
+    <div class="panel prep"><h2>Get ready for tomorrow</h2>
+      ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}
+      ${next.length ? `<p class="note">For ${next.map(it => esc(it.title)).join(', ')}</p>` : ''}</div>
+  </div>`;
 }
 function vWeek() {
   const start = addDays(now(), -((now().getDay() + 6) % 7)); // Monday
   return `<div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(start, i), s = ymd(d);
     const list = onDay(s).sort((x, y) => (x.start_time || '99').localeCompare(y.start_time || '99'));
     return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(it.title)}<br><i>${esc(hm(it.start_time))}</i></span><button class="x" data-del="${it.id}" aria-label="Delete">✕</button></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
-    <p class="note">Weekly classes repeat every week. Tap ✕ to delete.</p>`;
+    <p class="note">Weekly class (activity)es repeat every week. Tap ✕ to delete.</p>`;
 }
 function vUpcoming() {
   const t = today(), end = ymd(addDays(now(), 45));
@@ -98,12 +107,12 @@ function vInbox() {
 }
 function vAdd() {
   return `<div class="panel"><h2>Add something</h2><form class="add" id="addForm">
-    <label class="f">Type<select id="fKind"><option value="homework">Homework</option><option value="class">Weekly class</option><option value="event">Special event</option><option value="library">Library book</option></select></label>
+    <label class="f">Type<select id="fKind"><option value="homework">Homework</option><option value="class">Weekly class (activity)</option><option value="event">Special event (activity)</option><option value="library">Library book</option></select></label>
     <label class="f">What<input id="fTitle" required placeholder="Math workbook p.24"></label>
     <label class="f" id="wDate">Date (due date for homework)<input id="fDate" type="date" value="${today()}"></label>
     <label class="f" id="wDay" hidden>Every<select id="fDay">${DAYS.map((d,i) => `<option value="${i}">${d}</option>`).join('')}</select></label>
     <label class="f">Time (optional)<input id="fTime" type="time"></label>
-    <label class="f">Bring / wear (comma separated)<input id="fBring" placeholder="Swim bag, uniform"></label>
+    <label class="f">Bring / wear the day of (comma separated)<input id="fBring" placeholder="Swim bag, uniform"></label>
     <label class="f">Notes<input id="fNotes" placeholder="Room B213, pickup: Dad"></label>
     <div style="align-self:end"><button class="btn go">Save</button></div></form></div>
     <p class="note">Signed in. <button class="btn" data-act="logout">Sign out</button></p>`;
@@ -111,7 +120,7 @@ function vAdd() {
 const TABS = [['today','Today',vToday],['week','This week',vWeek],['upcoming','Coming up',vUpcoming],['inbox','To confirm',vInbox],['add','+ Add',vAdd]];
 
 function render() {
-  const list = todayList(), n = list.filter(isDone).length;
+  const list = homeworkList(), n = list.filter(isDone).length;
   $('sc').textContent = n; $('tot').textContent = list.length;
   $('stars').innerHTML = list.map((_, i) => star(i < n)).join('');
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
