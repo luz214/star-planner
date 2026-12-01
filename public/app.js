@@ -1,10 +1,14 @@
 {
 const cfg = window.PLANNER_CONFIG || {};
-if (!window.supabase || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-PROJECT')) {
-  document.getElementById('loginMsg').textContent = 'Not connected to the database yet.';
+const configured = !!(window.supabase && cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes('YOUR-PROJECT'));
+let demoOn = location.hash === '#demo';
+try { demoOn = demoOn || localStorage.getItem('planner-demo-on') === '1'; } catch (e) {}
+document.getElementById('demoBtn').addEventListener('click', () => { try { localStorage.setItem('planner-demo-on', '1'); } catch (e) {} location.hash = 'demo'; location.reload(); });
+if (!configured && !demoOn) {
+  document.getElementById('loginMsg').textContent = 'Not connected to the database yet. You can try it with sample data.';
   throw new Error('planner: not configured');
 }
-const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+const sb = demoOn ? window.makeDemoClient() : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL = {homework:'var(--red)', class:'var(--sky)', event:'var(--plum)', library:'var(--grass)'};
@@ -119,8 +123,46 @@ function vAdd() {
     <label class="f">Bring / wear the day of (comma separated)<input id="fBring" placeholder="Swim bag, uniform"></label>
     <label class="f">Notes<input id="fNotes" placeholder="Room B213, pickup: Dad"></label>
     <div style="align-self:end"><button class="btn go">Save</button></div></form></div>
-    <p class="note">Signed in. <button class="btn" data-act="logout">Sign out</button></p>`;
+    <p class="note">${sb.demo ? 'Sample data mode: changes stay on this device only. <button class="btn" data-act="reset">Reset sample data</button> ' : 'Signed in. '}<button class="btn" data-act="logout">${sb.demo ? 'Leave sample mode' : 'Sign out'}</button></p>`;
 }
+// ---------- weekly overview ----------
+let weekOff = 0;
+const fmtDay = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function weekData(off) {
+  const mon = addDays(now(), -((now().getDay() + 6) % 7) + off * 7);
+  const days = [0,1,2,3,4,5,6].map(i => {
+    const d = addDays(mon, i), s = ymd(d), list = onDay(s);
+    return { d, s, acts: list.filter(it => it.kind === 'class' || it.kind === 'event').sort(byTime),
+      due: list.filter(it => it.kind === 'homework' || it.kind === 'library') };
+  });
+  return { mon, sun: addDays(mon, 6), days };
+}
+function overviewText(w) {
+  const lines = [`${child}'s week: ${fmtDay(w.mon)} to ${fmtDay(w.sun)}`, ''];
+  w.days.forEach(({ d, acts, due }) => {
+    if (!acts.length && !due.length) return;
+    lines.push(fmtDay(d));
+    acts.forEach(it => lines.push(`  • ${hm(it.start_time) || 'All day'} ${it.title}${it.notes ? ` (${it.notes})` : ''}${it.bring?.length ? `. Bring: ${it.bring.join(', ')}` : ''}`));
+    due.forEach(it => lines.push(`  • Due: ${it.title}`));
+  });
+  if (lines.length === 2) lines.push('Nothing planned this week.');
+  return lines.join('\n');
+}
+function showOverview() {
+  const w = weekData(weekOff), n = w.days.reduce((a, x) => a + x.acts.length, 0);
+  const label = weekOff === 0 ? 'This week' : weekOff === 1 ? 'Next week' : weekOff === -1 ? 'Last week' : '';
+  const body = w.days.map(({ d, s, acts, due }) => `<div class="ov-day ${s===today()?'today':''}">
+      <div class="ov-date"><b>${d.toLocaleDateString('en-GB', { weekday: 'long' })}</b><span>${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>
+      <div class="ov-list">${acts.map(it => `<div class="ov-act"><span class="time">${esc(hm(it.start_time) || 'All day')}</span><div><b>${esc(it.title)}</b>${it.notes ? `<span class="note"> ${esc(it.notes)}</span>` : ''}${bring(it)}</div></div>`).join('')}
+        ${due.map(it => `<div class="ov-due">Due: ${esc(it.title)}</div>`).join('')}
+        ${!acts.length && !due.length ? '<span class="note">Free</span>' : ''}</div></div>`).join('');
+  $('overview').innerHTML = `<div class="ov-card" role="dialog" aria-label="Week overview">
+    <div class="ov-head"><div><h2>${esc(child)}'s week</h2><div class="note">${label ? label + ': ' : ''}${fmtDay(w.mon)} to ${fmtDay(w.sun)} · ${n} activit${n===1?'y':'ies'}</div></div>
+      <div class="btns ov-tools"><button class="btn" data-ov="prev" aria-label="Previous week">‹</button><button class="btn" data-ov="next" aria-label="Next week">›</button><button class="btn" data-ov="copy">Copy text</button><button class="btn" data-ov="print">Print</button><button class="btn go" data-ov="close">Close</button></div></div>
+    ${body}<p class="note" id="ovMsg"></p></div>`;
+  $('overview').hidden = false;
+}
+
 const TABS = [['today','Today',vToday],['week','This week',vWeek],['upcoming','Coming up',vUpcoming],['inbox','To confirm',vInbox],['add','+ Add',vAdd]];
 
 function render() {
@@ -128,7 +170,8 @@ function render() {
   $('sc').textContent = n; $('tot').textContent = list.length;
   $('stars').innerHTML = list.map((_, i) => star(i < n)).join('');
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
-  $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}">${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}</button>`).join('');
+  $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}">${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}</button>`).join('')
+    + `<button class="ov-btn" data-act="overview">Week overview</button>`;
   $('view').innerHTML = TABS.find(x => x[0] === tab)[2]();
 }
 
@@ -137,6 +180,13 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); }
+  else if (d.act === 'overview') { weekOff = 0; showOverview(); }
+  else if (d.ov) {
+    if (d.ov === 'close') $('overview').hidden = true;
+    else if (d.ov === 'prev' || d.ov === 'next') { weekOff += d.ov === 'next' ? 1 : -1; showOverview(); }
+    else if (d.ov === 'print') window.print();
+    else if (d.ov === 'copy') { try { await navigator.clipboard.writeText(overviewText(weekData(weekOff))); $('ovMsg').textContent = 'Copied. Paste it into WeChat or a message.'; } catch (err) { $('ovMsg').textContent = 'Could not copy on this device.'; } }
+  }
   else if (d.done) { const it = items.find(x => x.id === d.done), day = keyDay(it), k = it.id + '|' + day;
     if (done.has(k)) { done.delete(k); render(); await sb.from('done').delete().match({ item_id: it.id, day }); }
     else { done.add(k); render(); await sb.from('done').insert({ item_id: it.id, day }); } }
@@ -146,6 +196,7 @@ document.addEventListener('click', async e => {
     await sb.from('inbox').update({ status: 'added' }).eq('id', m.id); load(); }
   else if (d.no) { await sb.from('inbox').update({ status: 'ignored' }).eq('id', d.no); load(); }
   else if (d.act === 'logout') { await sb.auth.signOut(); }
+  else if (d.act === 'reset' && sb.demo) { sb.reset(); load(); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'fKind') { const c = e.target.value === 'class'; $('wDate').hidden = c; $('wDay').hidden = !c; } });
 document.addEventListener('submit', async e => {
