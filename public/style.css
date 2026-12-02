@@ -236,3 +236,7 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .stamp{opacity:.8;right:100px;top:8px;width:180px;height:180px}
 @keyframes stampIn{from{transform:rotate(-14deg) scale(1.8);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:.8}}
 @media(max-width:600px){.stamp{width:120px;height:120px;right:70px;top:6px}}
+/* 中 / EN switch under the date */
+.langbtn{margin-top:8px;display:inline-flex;padding:2px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);cursor:pointer;font:700 12px system-ui}
+.langbtn span{padding:3px 10px;border-radius:999px;color:#d9c6f0}
+.langbtn span.on{background:#ff8cc6;color:#1b1220}

@@ -15,7 +15,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL = {homework:'var(--red)', class:'var(--sky)', event:'var(--plum)', library:'var(--grass)', pickup:'var(--sun)'};
 const KIND = {homework:'Homework', class:'Activity', event:'Special event', library:'Library', pickup:'Pickup'};
-const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+// Language: English (default) or Chinese, remembered on this device. Fixed UI text is translated by i18n.js.
+const LANG = (() => { try { return localStorage.getItem('lang') === 'zh' ? 'zh' : 'en'; } catch (e) { return 'en'; } })();
+const LOC = LANG === 'zh' ? 'zh-CN' : 'en-GB';
+const DAYS = LANG === 'zh' ? ['周日','周一','周二','周三','周四','周五','周六'] : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const dayHead = d => LANG === 'zh' ? `${d.getMonth() + 1}月${d.getDate()}日 ${DAYS[d.getDay()]}` : `${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`;
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = t => t ? t.slice(0,5) : '';
@@ -140,7 +144,7 @@ function readRow() {
   const logs = readOn(viewDay()), ok = logs.length > 0, on = ok || readOpen;
   return `<div class="row daily ${ok?'isdone':''} readrow">
     <div class="what"><b>Reading</b>
-      ${readOpen ? `<div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select></div>
+      ${readOpen ? `<div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option value="${l}" ${l===readLang?'selected':''}>${l}</option>`).join('')}</select></div>
         ${draftLangs().map(g => readGroup(g, false)).join('')}
         <button class="btn go" data-act="readsave" type="button">Save</button>` : ''}
       ${logs.length ? `<div class="books">${logs.map(bookCard).join('')}</div>${readOpen ? '' : '<button class="linkbtn" data-act="readmore" type="button">+ Add another book</button>'}` : ''}</div>
@@ -157,8 +161,11 @@ function weekReading(off) {
 function readingSummary(off) {
   const w = weekReading(off);
   if (!w.logs.length) return '<div class="empty">No reading logged this week yet.</div>';
-  return `<p class="readstat"><b>${w.daysRead}</b> of 7 days read${w.pages ? ` · <b>${w.pages}</b> pages` : ''} · ${w.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(' · ')}</p>
-    <div class="books big">${w.logs.map(r => bookCard(r).replace('<figcaption>', `<figcaption><small>${new Date(r.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' })}</small> `)).join('')}</div>`;
+  const ZL = { English: '英文', Mandarin: '中文' };
+  const stat = LANG === 'zh' ? `7 天里有 <b>${w.daysRead}</b> 天读书${w.pages ? ` · 共 <b>${w.pages}</b> 页` : ''} · ${w.by.filter(x => x[1]).map(([l, n]) => `${ZL[l] || l} ${n} 本`).join(' · ')}`
+    : `<b>${w.daysRead}</b> of 7 days read${w.pages ? ` · <b>${w.pages}</b> pages` : ''} · ${w.by.filter(x => x[1]).map(([l, n]) => `${l} ${n}`).join(' · ')}`;
+  return `<p class="readstat">${stat}</p>
+    <div class="books big">${w.logs.map(r => bookCard(r).replace('<figcaption>', `<figcaption><small>${new Date(r.day + 'T12:00').toLocaleDateString(LOC, { weekday: 'short' })}</small> `)).join('')}</div>`;
 }
 // Shrink a camera photo to a small JPEG so a year of book covers stays tiny.
 function shrink(file) {
@@ -198,7 +205,7 @@ function actRow(it) {
   return `<div class="act"><div class="time">${esc(span(it) || 'All day')}</div>
     <div class="what"><b>${esc(nameOf(it))}</b><span>${esc(it.notes)}</span></div></div>`;
 }
-const fmtShort = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmtShort = s => new Date(s + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
 function pickRow(it) {
   return `<div class="act pick"><div class="time">${esc(hm(it.start_time) || '–')}</div>
     <div class="what"><b>${esc(nameOf(it))}</b><span>${esc(it.notes || '')}</span></div></div>`;
@@ -208,7 +215,7 @@ const AUTO_BRING = [[/artistic swimming/i, 'Swimming bag'], [/piano learning/i, 
 const packFor = it => [...(it.bring || []), ...AUTO_BRING.filter(([re]) => re.test(it.title)).map(([, x]) => x)];
 function dayPager() {
   const [lo, hi] = dayRange(), d = new Date(viewDay() + 'T12:00');
-  const label = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  const label = d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'short' });
   return `<div class="pager"><button class="btn" data-day-go="-1" ${dayOff <= lo ? 'disabled' : ''} aria-label="Previous day">‹</button>
     <label class="pickdate"><b>${label}${dayOff === 0 ? ' · Today' : ''}</b><span aria-hidden="true">▾</span>
       <input type="date" id="dayPick" value="${viewDay()}" min="${ymd(addDays(now(), lo))}" max="${ymd(addDays(now(), hi))}" aria-label="Pick a date"></label>
@@ -242,7 +249,7 @@ function vWeek() {
   const start = addDays(now(), -((now().getDay() + 6) % 7)); // Monday
   return `<div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(start, i), s = ymd(d);
     const list = activitiesOn(s);
-    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(it => `<div class="cls ${atSchool(it) ? 'school' : ''}" style="background:${atSchool(it) ? '#e6e3ea' : COL[it.kind]}"><span>${esc(nameOf(it))}<br><i>${esc(span(it))}</i>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</span></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
+    return `<div class="day ${s===today()?'today':''}"><h3>${dayHead(d)}</h3>${list.length ? list.map(it => `<div class="cls ${atSchool(it) ? 'school' : ''}" style="background:${atSchool(it) ? '#e6e3ea' : COL[it.kind]}"><span>${esc(nameOf(it))}<br><i>${esc(span(it))}</i>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</span></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
     <p class="note">To change or delete something, use Edit.</p>`;
 }
 // Seesaw: the school posts homework every Thursday for these subjects. One checklist per week (Thu to Wed).
@@ -259,12 +266,12 @@ function ssRow(wk, subj) {
 function ssDue(wk) {
   const due = addDays(new Date(wk + 'T12:00'), 5), dueS = ymd(due), t = today();
   const left = Math.round((new Date(dueS + 'T12:00') - new Date(t + 'T12:00')) / 864e5);
-  const label = due.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const label = due.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' });
   return { label, left, text: left > 1 ? `${left} days left` : left === 1 ? 'Due tomorrow' : left === 0 ? 'Due today' : 'Late' };
 }
 function vSeesaw() {
   const wk = ssWeek(), n = SUBJECTS.length - ssTodo(), due = ssDue(wk);
-  const fmt = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmt = s => new Date(s + 'T12:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' });
   const urgent = n < SUBJECTS.length && due.left <= 1;
   const all = n === SUBJECTS.length;
   return `<div class="ssone"><div class="panel ssp">${all ? `<div class="stamp" aria-label="All handed in"><svg viewBox="0 0 200 200" aria-hidden="true">
@@ -293,7 +300,7 @@ function vInbox() {
 function formHtml(it) {
   const v = (x, f = '') => esc(x == null ? f : x), sel = (a, b) => a === b ? 'selected' : '';
   const rep = it ? isRep(it) : false, k = it ? it.kind : 'homework';
-  const fmtD = x => new Date(x + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmtD = x => new Date(x + 'T12:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' });
   const scope = it && rep && editDay ? `<div class="f scope">Change<div class="scopepick">
       <label><input type="radio" name="fScope" value="one" checked>Only this one (${fmtD(editDay)})</label>
       <label><input type="radio" name="fScope" value="all">The whole series</label></div></div>` : '';
@@ -325,12 +332,12 @@ function vEdit() {
   const mon = addDays(now(), -((now().getDay() + 6) % 7) + editOff * 7);
   return `<div class="pager"><button class="btn" data-edit-wk="-1" aria-label="Previous week">‹</button><b>${fmtDay(mon)} to ${fmtDay(addDays(mon, 6))}</b><button class="btn" data-edit-wk="1" aria-label="Next week">›</button>${editOff ? '<button class="btn" data-edit-wk="0">This week</button>' : ''}</div>
     <div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(mon, i), s = ymd(d), list = onDay(s).sort(byTime);
-    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(x => `<button class="cls editable" data-edit="${x.id}" data-on="${s}" style="background:${COL[x.kind]}"><span><small class="k">${KIND[x.kind]}${isRep(x) ? ' · repeats' : ''}</small>${esc(nameOf(x))}<br><i>${esc(span(x))}</i>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span></button>`).join('') : '<div class="empty">Nothing</div>'}</div>`; }).join('')}</div>
+    return `<div class="day ${s===today()?'today':''}"><h3>${dayHead(d)}</h3>${list.length ? list.map(x => `<button class="cls editable" data-edit="${x.id}" data-on="${s}" style="background:${COL[x.kind]}"><span><small class="k">${KIND[x.kind]}${isRep(x) ? ' · repeats' : ''}</small>${esc(nameOf(x))}<br><i>${esc(span(x))}</i>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span></button>`).join('') : '<div class="empty">Nothing</div>'}</div>`; }).join('')}</div>
     <p class="note">Tap anything to change or delete it.</p>`;
 }
 // ---------- weekly books ----------
 let weekOff = 0;
-const fmtDay = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmtDay = d => d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
 const weekRange = off => { const mon = addDays(now(), -((now().getDay() + 6) % 7) + off * 7); return [mon, addDays(mon, 6)]; };
 function booksText(off) {
   const [mon, sun] = weekRange(off), r = weekReading(off);
@@ -353,7 +360,7 @@ function showOverview() {
 const TABS = [['today','Today',vToday],['week','This week',vWeek],['seesaw','Seesaw',vSeesaw],['add','+ Add',vAdd],['edit','Edit',vEdit],['inbox','To confirm',vInbox]];
 
 function render() {
-  $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+  $('date').textContent = now().toLocaleDateString(LOC, { weekday:'long', day:'numeric', month:'long' });
   renderGoals();
   const tabBtn = ([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}" ${k==='inbox' ? 'class="right"' : ''}>${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}${k==='seesaw' && ssTodo() ? `<span class="badge">${ssTodo()}</span>` : ''}</button>`;
   $('tabs').innerHTML = TABS.slice(0, 3).map(tabBtn).join('') + `<button class="ov-btn" data-act="overview">Weekly books</button>` + TABS.slice(3).map(tabBtn).join('');
