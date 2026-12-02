@@ -63,15 +63,24 @@ const isDone = it => done.has(it.id + '|' + keyDay(it));
 
 function onDay(dateStr) {
   const dow = new Date(dateStr + 'T12:00').getDay();
-  return items.filter(it => it.weekday != null && !it.on_date ? it.weekday === dow : it.on_date === dateStr);
+  return items.filter(it => occurs(it, dateStr, dow));
+}
+// Repeating items (Outlook style): weekday set, no on_date, optional start_date / end_date range.
+const isRep = it => it.weekday != null && !it.on_date;
+function occurs(it, d, dow = new Date(d + 'T12:00').getDay()) {
+  if (!isRep(it)) return it.on_date === d;
+  return it.weekday === dow && (!it.start_date || d >= it.start_date) && (!it.end_date || d <= it.end_date);
 }
 const byTime = (x, y) => (x.start_time || '99').localeCompare(y.start_time || '99');
 // Homework (and library returns): due today or tomorrow, plus anything late and not yet done.
 function homeworkList() {
   const t = today(), tm = ymd(addDays(now(), 1));
-  return items.filter(it => (it.kind === 'homework' || it.kind === 'library') && it.on_date &&
-      (it.on_date === t || it.on_date === tm || (it.on_date < t && !isDone(it))))
-    .sort((x, y) => x.on_date.localeCompare(y.on_date) || byTime(x, y));
+  const hw = it => it.kind === 'homework' || it.kind === 'library';
+  const once = items.filter(it => hw(it) && it.on_date &&
+      (it.on_date === t || it.on_date === tm || (it.on_date < t && !isDone(it))));
+  // Each repeat of a repeating homework shows on its own day, ticked separately.
+  const reps = [t, tm].flatMap(d => items.filter(it => hw(it) && isRep(it) && occurs(it, d)).map(it => ({ ...it, on_date: d })));
+  return [...once, ...reps].sort((x, y) => x.on_date.localeCompare(y.on_date) || byTime(x, y));
 }
 const activitiesOn = d => onDay(d).filter(it => it.kind === 'class' || it.kind === 'event').sort(byTime);
 // Pickup: a one-off pickup on a date replaces the usual weekly pickup for that day.
@@ -166,15 +175,16 @@ function hwRow(it) {
   const t = today(), when = it.on_date < t ? 'Late' : it.on_date === t ? 'Today' : 'Tomorrow';
   return `<div class="row ${isDone(it)?'isdone':''}"><div class="time ${when==='Late'?'late':''}">${when}</div>
     <div class="what"><b>${esc(it.title)}</b><span>${it.kind === 'library' ? tag(it) : ''}${esc(it.notes)}</span></div>
-    <button class="check ${isDone(it)?'done':''}" data-done="${it.id}" aria-label="Done">${isDone(it)?'✓':''}</button></div>`;
+    <button class="check ${isDone(it)?'done':''}" data-done="${it.id}" data-day="${it.on_date}" aria-label="Done">${isDone(it)?'✓':''}</button></div>`;
 }
 function actRow(it) {
   return `<div class="act"><div class="time">${esc(hm(it.start_time) || 'All day')}</div>
     <div class="what"><b>${esc(it.title)}</b><span>${esc(it.notes)}</span></div></div>`;
 }
+const fmtShort = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 function pickRow(it) {
   return `<div class="act pick"><div class="time">${esc(hm(it.start_time) || '–')}</div>
-    <div class="what"><b>${esc(it.title)}</b><span>${esc([it.notes, it.on_date ? 'Today only' : 'Every ' + DAYS[it.weekday]].filter(Boolean).join(' · '))}</span></div>
+    <div class="what"><b>${esc(it.title)}</b><span>${esc([it.notes, it.on_date ? 'Today only' : 'Every ' + DAYS[it.weekday] + (it.end_date ? ' until ' + fmtShort(it.end_date) : '')].filter(Boolean).join(' · '))}</span></div>
     <button class="x" data-del="${it.id}" aria-label="Delete pickup">✕</button></div>`;
 }
 function vToday() {
@@ -194,7 +204,7 @@ function vWeek() {
   return `<div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(start, i), s = ymd(d);
     const list = activitiesOn(s);
     return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(it.title)}<br><i>${esc(hm(it.start_time))}</i></span><button class="x" data-del="${it.id}" aria-label="Delete">✕</button></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
-    <p class="note">Weekly classes repeat every week. Tap ✕ to delete.</p>`;
+    <p class="note">Tap ✕ to delete. Deleting a repeating item deletes all its repeats.</p>`;
 }
 // Seesaw: the school posts homework every Thursday for these subjects. One checklist per week (Thu to Wed).
 const SUBJECTS = ['Math', 'Music', 'Mandarin', 'English'];
@@ -236,11 +246,13 @@ function vInbox() {
 }
 function vAdd() {
   return `<div class="panel"><h2>Add something</h2><form class="add" id="addForm">
-    <label class="f">Type<select id="fKind"><option value="homework">Homework</option><option value="activity">Activity</option><option value="pickup">Pickup</option><option value="library">Library book</option></select></label>
+    <label class="f">Type<select id="fKind"><option value="homework">Homework</option><option value="class">Activity</option><option value="event">Special event</option><option value="pickup">Pickup</option><option value="library">Library book</option></select></label>
     <label class="f"><span id="lTitle">What</span><input id="fTitle" required placeholder="Math workbook p.24"></label>
-    <label class="f" id="wRep" hidden>How often<select id="fRep"><option value="once">Just once</option><option value="weekly">Every week</option></select></label>
+    <label class="f" id="wRep">Repeat<select id="fRep"><option value="once">Just once</option><option value="weekly">Weekly on chosen days</option></select></label>
     <label class="f" id="wDate"><span id="lDate">Due date</span><input id="fDate" type="date" value="${today()}"></label>
     <div class="f" id="wDay" hidden>Every<div class="daypick">${[1,2,3,4,5,6,0].map(i => `<label><input type="checkbox" name="fDay" value="${i}">${DAYS[i]}</label>`).join('')}</div></div>
+    <label class="f" id="wFrom" hidden>From<input id="fFrom" type="date" value="${today()}"></label>
+    <label class="f" id="wTo" hidden>Until (optional)<input id="fTo" type="date"></label>
     <label class="f">Time (optional)<input id="fTime" type="time"></label>
     <label class="f" id="wBring">Bring / wear the day of (comma separated)<input id="fBring" placeholder="Swim bag, uniform"></label>
     <label class="f">Notes<input id="fNotes" placeholder="Room B213, pickup: Dad"></label>
@@ -300,7 +312,7 @@ document.addEventListener('click', async e => {
     else if (d.ov === 'prev' || d.ov === 'next') { weekOff += d.ov === 'next' ? 1 : -1; showOverview(); }
     else if (d.ov === 'copy') { try { await navigator.clipboard.writeText(booksText(weekOff)); $('ovMsg').textContent = 'Copied. Paste it into WeChat or a message.'; } catch (err) { $('ovMsg').textContent = 'Could not copy on this device.'; } }
   }
-  else if (d.done) { const it = items.find(x => x.id === d.done), day = keyDay(it), k = it.id + '|' + day;
+  else if (d.done) { const it = items.find(x => x.id === d.done), day = d.day || keyDay(it), k = it.id + '|' + day;
     if (done.has(k)) { done.delete(k); render(); await sb.from('done').delete().match({ item_id: it.id, day }); }
     else { done.add(k); render(); await sb.from('done').insert({ item_id: it.id, day }); } }
   else if (d.del) { if (b.dataset.sure) { await sb.from('items').delete().eq('id', d.del); load(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
@@ -315,13 +327,12 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'readLang') { readLang = e.target.value; render(); }
   if (e.target.classList.contains('readphoto') && e.target.files[0]) { try { dr(e.target.dataset.g).photo = await shrink(e.target.files[0]); render(); } catch (err) { alertBox('Could not read that photo.'); } }
 });
-// Add form: only Activity and Pickup can repeat; everything is "Just once" unless you choose "Every week".
+// Add form: every type is "Just once" unless you choose weekly days, optionally from / until a date.
 function addFormSync() {
-  const k = $('fKind').value, canRep = k === 'activity' || k === 'pickup', weekly = canRep && $('fRep').value === 'weekly';
-  $('wRep').hidden = !canRep; if (!canRep) $('fRep').value = 'once';
-  $('wDate').hidden = weekly; $('wDay').hidden = !weekly; $('wBring').hidden = k === 'pickup';
+  const k = $('fKind').value, weekly = $('fRep').value === 'weekly';
+  $('wDate').hidden = weekly; $('wDay').hidden = $('wFrom').hidden = $('wTo').hidden = !weekly; $('wBring').hidden = k === 'pickup';
   $('lTitle').textContent = k === 'pickup' ? 'Where' : 'What';
-  $('fTitle').placeholder = { homework: 'Math workbook p.24', activity: 'Swimming', pickup: 'School gate 3', library: 'Return: Magic Tree House #3' }[k];
+  $('fTitle').placeholder = { homework: 'Math workbook p.24', class: 'Swimming', event: 'Sports day', pickup: 'School gate 3', library: 'Return: Magic Tree House #3' }[k];
   $('fNotes').placeholder = k === 'pickup' ? 'Who picks up, e.g. Dad' : 'Room B213, pickup: Dad';
   $('lDate').textContent = k === 'homework' || k === 'library' ? 'Due date' : 'Date';
 }
@@ -329,13 +340,14 @@ document.addEventListener('change', e => { if (e.target.id === 'fKind' || e.targ
 document.addEventListener('input', e => { const g = e.target.dataset?.g, f = e.target.dataset?.f; if (g && f) dr(g)[f] = e.target.value; });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'addForm') return; e.preventDefault();
-  const k = $('fKind').value, weekly = $('fRep').value === 'weekly';
-  const kind = k === 'activity' ? (weekly ? 'class' : 'event') : k;
+  const kind = $('fKind').value, weekly = $('fRep').value === 'weekly';
+  const from = $('fFrom').value || null, to = $('fTo').value || null;
+  if (weekly && from && to && to < from) { alertBox('"Until" is before "From".'); return; }
   const days = weekly ? [...document.querySelectorAll('input[name=fDay]:checked')].map(x => +x.value) : [null];
   if (!days.length) { alertBox('Pick at least one day.'); return; }
   const base = { family_id: family, kind, title: $('fTitle').value.trim(), notes: $('fNotes').value.trim(),
-    start_time: $('fTime').value || null, bring: k === 'pickup' ? [] : $('fBring').value.split(',').map(s => s.trim()).filter(Boolean) };
-  const rows = days.map(d => ({ ...base, on_date: weekly ? null : $('fDate').value, weekday: weekly ? d : null }));
+    start_time: $('fTime').value || null, bring: kind === 'pickup' ? [] : $('fBring').value.split(',').map(s => s.trim()).filter(Boolean) };
+  const rows = days.map(d => (weekly ? { ...base, on_date: null, weekday: d, start_date: from, end_date: to } : { ...base, on_date: $('fDate').value, weekday: null }));
   const { error } = await sb.from('items').insert(rows);
   if (error) { alertBox(error.message); return; }
   tab = kind === 'class' ? 'week' : 'today'; load();

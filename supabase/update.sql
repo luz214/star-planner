@@ -1,5 +1,5 @@
--- Run once in Supabase > SQL Editor. Safe to run again.
--- 1) Piano ticks (same as add_piano.sql)
+-- Run in Supabase > SQL Editor. Safe to run more than once. Includes every update so far.
+-- 1) Piano ticks 
 create table if not exists practice_log (
   family_id uuid not null references families on delete cascade,
   day date not null,
@@ -16,3 +16,7 @@ exception when duplicate_object then null; end $$;
 -- 2) Pickup items
 alter table items drop constraint if exists items_kind_check;
 alter table items add constraint items_kind_check check (kind in ('homework','class','event','library','pickup'));
+
+-- 3) Repeat with a date range (From / Until) for any item
+alter table items add column if not exists start_date date;
+alter table items add column if not exists end_date date;

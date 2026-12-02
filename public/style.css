@@ -157,3 +157,4 @@ body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w
 .daypick label:has(input:checked){background:var(--plum);color:#fff;border-color:var(--plum)}
 .daypick input{margin:0}
 [hidden]{display:none!important}
+#wDay{grid-column:1/-1}

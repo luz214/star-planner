@@ -16,7 +16,7 @@ create table members (
 );
 
 -- kind: homework | class | event | library | pickup
--- Weekly classes and weekly pickups set weekday (0=Sun..6=Sat); everything else sets on_date.
+-- Repeating items set weekday (0=Sun..6=Sat) and optional start_date/end_date; one-off items set on_date.
 create table items (
   id uuid primary key default gen_random_uuid(),
   family_id uuid not null references families on delete cascade,
@@ -25,6 +25,8 @@ create table items (
   notes text default '',
   on_date date,
   weekday smallint check (weekday between 0 and 6),
+  start_date date,                       -- repeating items: first day (optional)
+  end_date date,                         -- repeating items: last day (optional)
   start_time time,
   bring text[] default '{}',
   source text default 'manual',          -- manual | gmail
