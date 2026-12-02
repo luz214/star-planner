@@ -173,22 +173,30 @@ const SUBJECTS = ['Math', 'Music', 'Mandarin', 'English'];
 const ssWeek = (off = 0) => ymd(addDays(now(), -((now().getDay() + 3) % 7) + off * 7)); // most recent Thursday
 const ssGet = (wk, subj) => seesaw.find(r => r.week_start === wk && r.subject === subj);
 const ssTodo = () => SUBJECTS.filter(x => !ssGet(ssWeek(), x)?.done).length;
-function ssRow(wk, subj, editable) {
-  const r = ssGet(wk, subj), d = !!r?.done;
-  return `<div class="row ${d?'isdone':''}"><div class="subj subj-${subj}">${subj}</div>
-    <div class="what">${editable ? `<input class="ssnote" data-wk="${wk}" data-subj="${subj}" value="${esc(r?.note || '')}" placeholder="What is the task? (optional)" autocomplete="off">` : `<span>${esc(r?.note || '')}</span>`}</div>
-    <button class="check ${d?'done':''}" data-ss="${subj}" data-wk="${wk}" aria-label="${subj} posted on Seesaw">${d?'✓':''}</button></div>`;
+function ssRow(wk, subj) {
+  const d = !!ssGet(wk, subj)?.done;
+  return `<div class="row ssrow ${d?'isdone':''}"><div class="subj subj-${subj}">${subj}</div><div></div>
+    <button class="check ${d?'done':''}" data-ss="${subj}" data-wk="${wk}" aria-label="${subj} handed in on Seesaw">${d?'✓':''}</button></div>`;
+}
+// Posted Thursday, due the following Tuesday (5 days later).
+function ssDue(wk) {
+  const due = addDays(new Date(wk + 'T12:00'), 5), dueS = ymd(due), t = today();
+  const left = Math.round((new Date(dueS + 'T12:00') - new Date(t + 'T12:00')) / 864e5);
+  const label = due.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return { label, left, text: left > 1 ? `${left} days left` : left === 1 ? 'Due tomorrow' : left === 0 ? 'Due today' : 'Late' };
 }
 function vSeesaw() {
-  const wk = ssWeek(), last = ssWeek(-1), n = SUBJECTS.length - ssTodo();
+  const wk = ssWeek(), last = ssWeek(-1), n = SUBJECTS.length - ssTodo(), due = ssDue(wk);
   const lastMissing = SUBJECTS.filter(x => !ssGet(last, x)?.done);
-  const thu = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  return `<div class="grid"><div class="panel"><h2>Seesaw this week</h2>
-      <p class="note">Posted ${thu(wk)} · <b>${n} of ${SUBJECTS.length}</b> done</p>
-      ${SUBJECTS.map(x => ssRow(wk, x, true)).join('')}
-      <p class="note">Tick each subject once it is posted on Seesaw. <a href="https://app.seesaw.me" target="_blank" rel="noopener">Open Seesaw</a></p></div>
-    <div class="panel"><h2>Last week</h2><p class="note">Posted ${thu(last)} · ${lastMissing.length ? `missing: ${lastMissing.join(', ')}` : 'all done'}</p>
-      ${SUBJECTS.map(x => ssRow(last, x, false)).join('')}</div></div>`;
+  const fmt = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const urgent = n < SUBJECTS.length && due.left <= 1;
+  return `<div class="grid"><div class="panel"><h2>Seesaw homework</h2>
+      <div class="ssstars">${SUBJECTS.map((_, i) => star(i < n)).join('')}<b>${n}/${SUBJECTS.length}</b></div>
+      <p class="ssdue ${urgent ? 'urgent' : ''}">Due <b>${due.label}</b> · ${n === SUBJECTS.length ? 'All handed in!' : due.text}</p>
+      ${SUBJECTS.map(x => ssRow(wk, x)).join('')}
+      <p class="note">Posted ${fmt(wk)}. Tick each subject when it is handed in on Seesaw. <a href="https://app.seesaw.me" target="_blank" rel="noopener">Open Seesaw</a></p></div>
+    <div class="panel"><h2>Last week</h2><p class="note">Due ${ssDue(last).label} · ${lastMissing.length ? `missing: ${lastMissing.join(', ')}` : 'all handed in'}</p>
+      ${SUBJECTS.map(x => ssRow(last, x)).join('')}</div></div>`;
 }
 async function ssSave(wk, subj, patch) {
   const r = ssGet(wk, subj);
@@ -237,9 +245,6 @@ function showOverview() {
 const TABS = [['today','Today',vToday],['week','This week',vWeek],['seesaw','Seesaw',vSeesaw],['add','+ Add',vAdd],['inbox','To confirm',vInbox]];
 
 function render() {
-  const list = homeworkList(), n = list.filter(isDone).length + (readOn(today()).length ? 1 : 0), tot = list.length + 1;
-  $('sc').textContent = n; $('tot').textContent = tot;
-  $('stars').innerHTML = Array.from({ length: tot }, (_, i) => star(i < n)).join('');
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
   const tabBtn = ([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}" ${k==='inbox' ? 'class="right"' : ''}>${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}${k==='seesaw' && ssTodo() ? `<span class="badge">${ssTodo()}</span>` : ''}</button>`;
   $('tabs').innerHTML = TABS.slice(0, 3).map(tabBtn).join('') + `<button class="ov-btn" data-act="overview">Weekly books</button>` + TABS.slice(3).map(tabBtn).join('');
@@ -277,7 +282,6 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.id === 'readLang') { readLang = e.target.value; render(); }
-  if (e.target.classList.contains('ssnote')) await ssSave(e.target.dataset.wk, e.target.dataset.subj, { note: e.target.value.trim() });
   if (e.target.classList.contains('readphoto') && e.target.files[0]) { try { dr(e.target.dataset.g).photo = await shrink(e.target.files[0]); render(); } catch (err) { alertBox('Could not read that photo.'); } }
 });
 document.addEventListener('change', e => { if (e.target.id === 'fKind') { const c = e.target.value === 'class'; $('wDate').hidden = c; $('wDay').hidden = !c; } });
