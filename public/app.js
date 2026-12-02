@@ -266,7 +266,14 @@ function vSeesaw() {
   const wk = ssWeek(), n = SUBJECTS.length - ssTodo(), due = ssDue(wk);
   const fmt = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const urgent = n < SUBJECTS.length && due.left <= 1;
-  return `<div class="ssone"><div class="panel"><h2>Seesaw homework</h2>
+  const all = n === SUBJECTS.length;
+  return `<div class="ssone"><div class="panel ssp">${all ? `<div class="stamp" aria-label="All handed in"><svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs><path id="stampArc" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/>
+      <filter id="ink"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.5"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>
+      <g filter="url(#ink)"><circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <text font-size="15" font-weight="800" letter-spacing="3" fill="currentColor"><textPath href="#stampArc" startOffset="2%">★ SEESAW ★ ${esc(fmt(wk).toUpperCase())} ★</textPath></text>
+      <text x="100" y="96" text-anchor="middle" font-size="30" font-weight="900" fill="currentColor">ALL</text>
+      <text x="100" y="126" text-anchor="middle" font-size="22" font-weight="900" fill="currentColor">HANDED IN</text></g></svg></div>` : ''}<h2>Seesaw homework</h2>
       <div class="ssstars">${SUBJECTS.map((_, i) => star(i < n)).join('')}<b>${n}/${SUBJECTS.length}</b></div>
       <p class="ssdue ${urgent ? 'urgent' : ''}">Due <b>${due.label}</b> · ${n === SUBJECTS.length ? 'All handed in!' : due.text}</p>
       ${SUBJECTS.map(x => ssRow(wk, x)).join('')}

@@ -225,3 +225,13 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .scopepick label{display:flex;align-items:center;gap:6px;padding:8px 14px;border:2px solid var(--line);border-radius:999px;font-weight:600;cursor:pointer}
 .scopepick label:has(input:checked){background:var(--plum);color:#fff;border-color:var(--plum)}
 .cls.school{color:#2a2230}.cls.school i,.cls.school small{color:#4b4452;opacity:1}
+/* "All handed in" rubber stamp on the Seesaw card */
+.ssp{position:relative;overflow:hidden}
+.stamp{position:absolute;right:18px;top:14px;width:170px;height:170px;color:#d6246e;opacity:.55;transform:rotate(-14deg);pointer-events:none;mix-blend-mode:multiply;animation:stampIn .35s cubic-bezier(.2,1.6,.4,1) both}
+.stamp svg{width:100%;height:100%;font-family:system-ui,sans-serif}
+@keyframes stampIn{from{transform:rotate(-14deg) scale(1.8);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:.55}}
+@media(prefers-color-scheme:dark){.stamp{color:#ff7ab6;mix-blend-mode:normal;opacity:.6}}
+@media(max-width:600px){.stamp{width:130px;height:130px;right:8px;top:8px}}
+.stamp{opacity:.8;right:100px;top:8px;width:180px;height:180px}
+@keyframes stampIn{from{transform:rotate(-14deg) scale(1.8);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:.8}}
+@media(max-width:600px){.stamp{width:120px;height:120px;right:70px;top:6px}}
