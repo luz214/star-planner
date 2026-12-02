@@ -210,3 +210,6 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .act.one .time{font-size:13px}
 .sub.spacer{visibility:hidden}
 .grid4 .act{align-items:baseline}
+.pickdate{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:6px 12px;border:2px solid var(--line);border-radius:999px;background:var(--card)}
+.pickdate span{color:var(--plum);font-size:13px}
+.pickdate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}

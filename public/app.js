@@ -77,7 +77,8 @@ const byTime = (x, y) => (x.start_time || '99').localeCompare(y.start_time || '9
 // Today page can page through the current week (Mon to Sun); dayOff is days from today.
 let dayOff = 0;
 const viewDay = () => ymd(addDays(now(), dayOff));
-const dayRange = () => { const m = (now().getDay() + 6) % 7; return [-m, 6 - m]; };
+// Any day from 60 days back (what is loaded) to a year ahead.
+const dayRange = () => [-60, 365];
 function homeworkList() {
   const t = viewDay(), tm = ymd(addDays(new Date(t + 'T12:00'), 1)), real = today();
   const hw = it => it.kind === 'homework' || it.kind === 'library';
@@ -202,7 +203,8 @@ function dayPager() {
   const [lo, hi] = dayRange(), d = new Date(viewDay() + 'T12:00');
   const label = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   return `<div class="pager"><button class="btn" data-day-go="-1" ${dayOff <= lo ? 'disabled' : ''} aria-label="Previous day">‹</button>
-    <b>${label}${dayOff === 0 ? ' · Today' : ''}</b>
+    <label class="pickdate"><b>${label}${dayOff === 0 ? ' · Today' : ''}</b><span aria-hidden="true">▾</span>
+      <input type="date" id="dayPick" value="${viewDay()}" min="${ymd(addDays(now(), lo))}" max="${ymd(addDays(now(), hi))}" aria-label="Pick a date"></label>
     <button class="btn" data-day-go="1" ${dayOff >= hi ? 'disabled' : ''} aria-label="Next day">›</button>
     ${dayOff ? '<button class="btn" data-day-go="0">Back to today</button>' : ''}</div>`;
 }
@@ -392,6 +394,11 @@ function addFormSync() {
   $('lDate').textContent = k === 'homework' || k === 'library' ? 'Due date' : 'Date';
 }
 document.addEventListener('change', e => { if (e.target.id === 'fKind' || e.target.id === 'fRep') addFormSync(); });
+document.addEventListener('change', e => {
+  if (e.target.id !== 'dayPick' || !e.target.value) return;
+  const [lo, hi] = dayRange(), n = Math.round((new Date(e.target.value + 'T12:00') - new Date(today() + 'T12:00')) / 864e5);
+  dayOff = Math.max(lo, Math.min(hi, n)); readOpen = false; render();
+});
 document.addEventListener('input', e => { const g = e.target.dataset?.g, f = e.target.dataset?.f; if (g && f) dr(g)[f] = e.target.value; });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'addForm') return; e.preventDefault();
