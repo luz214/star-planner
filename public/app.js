@@ -337,7 +337,7 @@ function showOverview() {
   const label = weekOff === 0 ? 'This week' : weekOff === -1 ? 'Last week' : '';
   $('overview').innerHTML = `<div class="ov-card" role="dialog" aria-label="Weekly books">
     <div class="ov-head"><div><h2>${esc(child)}'s books</h2><div class="note">${label ? label + ': ' : ''}${fmtDay(mon)} to ${fmtDay(sun)}</div></div>
-      <div class="btns ov-tools"><button class="btn" data-ov="prev" aria-label="Previous week">‹</button><button class="btn" data-ov="next" aria-label="Next week" ${weekOff >= 0 ? 'disabled' : ''}>›</button><button class="btn" data-ov="copy">Copy text</button><button class="btn go" data-ov="close">Close</button></div></div>
+      <div class="btns ov-tools"><button class="btn" data-ov="prev" aria-label="Previous week">‹</button><button class="btn" data-ov="next" aria-label="Next week" ${weekOff >= 0 ? 'disabled' : ''}>›</button><button class="btn go" data-ov="close">Close</button></div></div>
     ${readingSummary(weekOff)}<p class="note" id="ovMsg"></p></div>`;
   $('overview').hidden = false;
 }
