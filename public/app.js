@@ -77,7 +77,7 @@ function onDay(dateStr) {
 const isRep = it => it.weekday != null && !it.on_date;
 function occurs(it, d, dow = new Date(d + 'T12:00').getDay()) {
   if (!isRep(it)) return it.on_date === d;
-  return it.weekday === dow && (!it.start_date || d >= it.start_date) && (!it.end_date || d <= it.end_date);
+  return it.weekday === dow && (!it.start_date || d >= it.start_date) && (!it.end_date || d <= it.end_date) && !(it.skip_dates || []).includes(d);
 }
 const byTime = (x, y) => (x.start_time || '99').localeCompare(y.start_time || '99');
 // Homework (and library returns): due today or tomorrow, plus anything late and not yet done.
@@ -285,7 +285,11 @@ function vInbox() {
 function formHtml(it) {
   const v = (x, f = '') => esc(x == null ? f : x), sel = (a, b) => a === b ? 'selected' : '';
   const rep = it ? isRep(it) : false, k = it ? it.kind : 'homework';
-  return `<form class="add" id="addForm"><input type="hidden" id="fId" value="${it ? it.id : ''}">
+  const fmtD = x => new Date(x + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const scope = it && rep && editDay ? `<div class="f scope">Change<div class="scopepick">
+      <label><input type="radio" name="fScope" value="one" checked>Only this one (${fmtD(editDay)})</label>
+      <label><input type="radio" name="fScope" value="all">The whole series</label></div></div>` : '';
+  return `<form class="add" id="addForm"><input type="hidden" id="fId" value="${it ? it.id : ''}">${scope}
     <label class="f">Type<select id="fKind">${[['homework','Homework'],['class','Activity'],['event','Special event'],['pickup','Pickup'],['library','Library book']].map(([a, n]) => `<option value="${a}" ${sel(a, k)}>${n}</option>`).join('')}</select></label>
     <label class="f"><span id="lTitle">What</span><input id="fTitle" required value="${v(it?.title)}"></label>
     <label class="f" id="wRep">Repeat<select id="fRep"><option value="once">Just once</option><option value="weekly" ${rep ? 'selected' : ''}>Weekly on chosen days</option></select></label>
@@ -298,7 +302,7 @@ function formHtml(it) {
     <label class="f" id="wBring">Bring / wear the day of (comma separated)<input id="fBring" placeholder="Swim bag, uniform" value="${v((it?.bring || []).join(', '))}"></label>
     <label class="f">Place / notes<input id="fNotes" value="${v(it?.notes)}"></label>
     <div class="btns" style="align-self:end"><button class="btn go">${it ? 'Save changes' : 'Save'}</button>${it ? `<button class="btn" type="button" data-del="${it.id}">Delete</button><button class="btn" type="button" data-act="editclose">Cancel</button>` : ''}</div></form>
-    ${it && rep ? '<p class="note">This repeats, so changes apply to every repeat.</p>' : ''}`;
+`;
 }
 function vAdd() {
   return `<div class="panel"><h2>Add something</h2>${formHtml(null)}</div>
@@ -306,14 +310,14 @@ function vAdd() {
     <p class="note">${sb.demo ? 'Sample data mode: changes stay on this device only. <button class="btn" data-act="reset">Reset sample data</button> ' : 'Signed in. '}<button class="btn" data-act="logout">${sb.demo ? 'Leave sample mode' : 'Sign out'}</button></p>`;
 }
 // Edit: a calendar of everything (homework, activities, pickups) for parents. Tap an item to change or delete it.
-let editOff = 0, editId = null;
+let editOff = 0, editId = null, editDay = null;
 function vEdit() {
   const it = editId && items.find(x => x.id === editId);
   if (it) return `<div class="panel"><h2>Edit</h2>${formHtml(it)}</div>`;
   const mon = addDays(now(), -((now().getDay() + 6) % 7) + editOff * 7);
   return `<div class="pager"><button class="btn" data-edit-wk="-1" aria-label="Previous week">‹</button><b>${fmtDay(mon)} to ${fmtDay(addDays(mon, 6))}</b><button class="btn" data-edit-wk="1" aria-label="Next week">›</button>${editOff ? '<button class="btn" data-edit-wk="0">This week</button>' : ''}</div>
     <div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(mon, i), s = ymd(d), list = onDay(s).sort(byTime);
-    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(x => `<button class="cls editable" data-edit="${x.id}" style="background:${COL[x.kind]}"><span><small class="k">${KIND[x.kind]}${isRep(x) ? ' · repeats' : ''}</small>${esc(nameOf(x))}<br><i>${esc(span(x))}</i>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span></button>`).join('') : '<div class="empty">Nothing</div>'}</div>`; }).join('')}</div>
+    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(x => `<button class="cls editable" data-edit="${x.id}" data-on="${s}" style="background:${COL[x.kind]}"><span><small class="k">${KIND[x.kind]}${isRep(x) ? ' · repeats' : ''}</small>${esc(nameOf(x))}<br><i>${esc(span(x))}</i>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span></button>`).join('') : '<div class="empty">Nothing</div>'}</div>`; }).join('')}</div>
     <p class="note">Tap anything to change or delete it.</p>`;
 }
 // ---------- weekly books ----------
@@ -356,7 +360,7 @@ document.addEventListener('click', async e => {
   if (d.tab) { tab = d.tab; if (tab === 'today') dayOff = 0; if (tab === 'edit') editId = null; render(); }
   else if (d.dayGo != null) { const [lo, hi] = dayRange(); dayOff = d.dayGo === '0' ? 0 : Math.max(lo, Math.min(hi, dayOff + +d.dayGo)); readOpen = false; render(); }
   else if (d.editWk != null) { editOff = d.editWk === '0' ? 0 : editOff + +d.editWk; render(); }
-  else if (d.edit) { editId = d.edit; render(); window.scrollTo(0, 0); }
+  else if (d.edit) { editId = d.edit; editDay = d.on || null; render(); window.scrollTo(0, 0); }
   else if (d.act === 'editclose') { editId = null; render(); }
   else if (d.prac) { const t = d.day, n = d.prac;
     if (pracOn(t, n)) { practice = practice.filter(r => !(r.day === t && r.activity === n)); render(); await sb.from('practice_log').delete().match({ family_id: family, day: t, activity: n }); }
@@ -380,7 +384,12 @@ document.addEventListener('click', async e => {
   else if (d.done) { const it = items.find(x => x.id === d.done), day = d.day || keyDay(it), k = it.id + '|' + day;
     if (done.has(k)) { done.delete(k); render(); await sb.from('done').delete().match({ item_id: it.id, day }); }
     else { done.add(k); render(); await sb.from('done').insert({ item_id: it.id, day }); } }
-  else if (d.del) { if (b.dataset.sure) { editId = null; await sb.from('items').delete().eq('id', d.del); load(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
+  else if (d.del) { if (b.dataset.sure) {
+      const one = document.querySelector('input[name=fScope]:checked')?.value === 'one', it = items.find(x => x.id === d.del);
+      editId = null;
+      if (one && it) { const { error } = await sb.from('items').update({ skip_dates: [...(it.skip_dates || []), editDay] }).eq('id', it.id); if (error) { alertBox(error.message); return; } }
+      else await sb.from('items').delete().eq('id', d.del);
+      load(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
   else if (d.ok) { const m = inbox.find(x => x.id === d.ok); const s = m.suggestion;
     await sb.from('items').insert({ family_id: family, kind: s.kind, title: s.title, notes: s.notes || '', on_date: s.on_date || null, start_time: s.start_time || null, bring: s.bring || [], source: 'gmail' });
     await sb.from('inbox').update({ status: 'added' }).eq('id', m.id); load(); }
@@ -393,7 +402,14 @@ document.addEventListener('change', async e => {
   if (e.target.classList.contains('readphoto') && e.target.files[0]) { try { dr(e.target.dataset.g).photo = await shrink(e.target.files[0]); render(); } catch (err) { alertBox('Could not read that photo.'); } }
 });
 // Add form: every type is "Just once" unless you choose weekly days, optionally from / until a date.
-function addFormSync() {
+const scopeOne = () => document.querySelector('input[name=fScope]:checked')?.value === 'one';
+function addFormSync(e) {
+  // "Only this one" edits a single date of a repeating item, so it is a one-off on that date.
+  if (document.querySelector('input[name=fScope]')) {
+    if (scopeOne()) { $('fRep').value = 'once'; $('fDate').value = editDay; }
+    else if (e?.target?.name === 'fScope') $('fRep').value = 'weekly';
+    $('wRep').hidden = scopeOne();
+  }
   const k = $('fKind').value, weekly = $('fRep').value === 'weekly';
   $('wDate').hidden = weekly; $('wDay').hidden = $('wFrom').hidden = $('wTo').hidden = !weekly; $('wBring').hidden = k === 'pickup';
   $('lTitle').textContent = k === 'pickup' ? 'Where' : 'What';
@@ -401,7 +417,7 @@ function addFormSync() {
   $('fNotes').placeholder = k === 'pickup' ? 'Who picks up, e.g. Dad' : 'Where, e.g. School, Online';
   $('lDate').textContent = k === 'homework' || k === 'library' ? 'Due date' : 'Date';
 }
-document.addEventListener('change', e => { if (e.target.id === 'fKind' || e.target.id === 'fRep') addFormSync(); });
+document.addEventListener('change', e => { if (e.target.id === 'fKind' || e.target.id === 'fRep' || e.target.name === 'fScope') addFormSync(e); });
 document.addEventListener('change', e => {
   if (e.target.id !== 'dayPick' || !e.target.value) return;
   const [lo, hi] = dayRange(), n = Math.round((new Date(e.target.value + 'T12:00') - new Date(today() + 'T12:00')) / 864e5);
@@ -425,6 +441,13 @@ document.addEventListener('submit', async e => {
     start_time: $('fTime').value || null, ...($('fEnd').value ? { end_time: $('fEnd').value } : {}), bring: kind === 'pickup' ? [] : $('fBring').value.split(',').map(s => s.trim()).filter(Boolean) };
   const rows = days.map(d => (weekly ? { ...base, on_date: null, weekday: d, start_date: from, end_date: to } : { ...base, on_date: $('fDate').value, weekday: null, start_date: null, end_date: null }));
   const id = $('fId').value;
+  if (id && scopeOne()) { // only this date: skip it in the series and add a one-off with the changes
+    const it = items.find(x => x.id === id);
+    let { error } = await sb.from('items').update({ skip_dates: [...(it.skip_dates || []), editDay] }).eq('id', id);
+    if (!error) ({ error } = await sb.from('items').insert({ ...rows[0], end_time: $('fEnd').value || null }));
+    if (error) { alertBox(error.message); return; }
+    editId = null; load(); return;
+  }
   if (id) { // editing: first row updates this item, any extra chosen days are added as new items
     const [first, ...more] = rows; delete first.family_id; first.end_time = $('fEnd').value || null;
     let { error } = await sb.from('items').update(first).eq('id', id);

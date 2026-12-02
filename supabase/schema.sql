@@ -29,6 +29,7 @@ create table items (
   end_date date,                         -- repeating items: last day (optional)
   start_time time,
   end_time time,
+  skip_dates date[] default '{}',     -- repeating items: dates removed from the series
   bring text[] default '{}',
   source text default 'manual',          -- manual | gmail
   created_at timestamptz default now()

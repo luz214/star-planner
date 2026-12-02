@@ -23,3 +23,6 @@ alter table items add column if not exists end_date date;
 
 -- 4) End time for activities
 alter table items add column if not exists end_time time;
+
+-- 5) Change or delete one date of a repeating item
+alter table items add column if not exists skip_dates date[] default '{}';
