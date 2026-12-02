@@ -206,13 +206,22 @@ function dayPager() {
     <button class="btn" data-day-go="1" ${dayOff >= hi ? 'disabled' : ''} aria-label="Next day">›</button>
     ${dayOff ? '<button class="btn" data-day-go="0">Back to today</button>' : ''}</div>`;
 }
+// Homework that comes with an activity on the same day (ticks are kept in practice_log by name).
+const LINKED_HW = [[/english writing/i, '灰熊English']];
+const linkedHw = d => [...new Set(activitiesOn(d).flatMap(a => LINKED_HW.filter(([re]) => re.test(a.title)).map(([, n]) => n)))];
+const pracOn = (d, n) => practice.some(r => r.day === d && r.activity === n);
+function linkedRow(n, d) {
+  const ok = pracOn(d, n), isToday = d === today();
+  return `<div class="row ${ok?'isdone':''}"><div class="time">${isToday ? 'Today' : 'Due'}</div><div class="what"><b>${esc(n)}</b></div>
+    <button class="check ${ok?'done':''}" data-prac="${esc(n)}" data-day="${d}" aria-label="Done">${ok?'✓':''}</button></div>`;
+}
 function vToday() {
   const v = viewDay(), tm = ymd(addDays(new Date(v + 'T12:00'), 1));
   const hw = homeworkList(), acts = activitiesOn(v), pick = pickupsOn(v), next = activitiesOn(tm);
   const prep = [...new Set(next.flatMap(packFor))];
   return `${dayPager()}<div class="grid4">
     <div class="panel"><h2>Homework</h2><h3 class="sub">Daily</h3>${readRow()}${mathRow()}
-      <h3 class="sub">Special</h3>${hw.length ? hw.map(hwRow).join('') : '<div class="empty">Add homework in + Add.</div>'}</div>
+      <h3 class="sub">Special</h3>${linkedHw(v).map(n => linkedRow(n, v)).join('')}${hw.length ? hw.map(hwRow).join('') : linkedHw(v).length ? '' : '<div class="empty">Add homework in + Add.</div>'}</div>
     <div class="panel"><h2>Activities</h2><h3 class="sub spacer" aria-hidden="true">Daily</h3>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities.</div>'}</div>
     <div class="panel pickp"><h2>Pickup</h2>${pick.length ? pick.map(pickRow).join('') : '<div class="empty">No pickup set. Add one in + Add.</div>'}</div>
     <div class="panel prep"><h2>Pack for Tomorrow</h2>
@@ -339,6 +348,9 @@ document.addEventListener('click', async e => {
   else if (d.editWk != null) { editOff = d.editWk === '0' ? 0 : editOff + +d.editWk; render(); }
   else if (d.edit) { editId = d.edit; render(); window.scrollTo(0, 0); }
   else if (d.act === 'editclose') { editId = null; render(); }
+  else if (d.prac) { const t = d.day, n = d.prac;
+    if (pracOn(t, n)) { practice = practice.filter(r => !(r.day === t && r.activity === n)); render(); await sb.from('practice_log').delete().match({ family_id: family, day: t, activity: n }); }
+    else { const row = { family_id: family, day: t, activity: n }; practice.push(row); render(); const { error } = await sb.from('practice_log').insert(row); if (error) { alertBox(error.message); load(); } } }
   else if (d.math) { const t = viewDay(), on = mathOn(t);
     if (on) { practice = practice.filter(r => !(r.day === t && r.activity === 'Math')); render(); await sb.from('practice_log').delete().match({ family_id: family, day: t, activity: 'Math' }); }
     else { const row = { family_id: family, day: t, activity: 'Math' }; practice.push(row); render(); const { error } = await sb.from('practice_log').insert(row); if (error) { alertBox(error.message); load(); } } }
