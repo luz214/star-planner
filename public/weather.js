@@ -1,7 +1,8 @@
 // Today's and tomorrow's weather for Shanghai Pudong from Open-Meteo (free, no key).
 // If it cannot be reached (for example from a network that blocks it), the strip stays hidden.
 {
-const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=31.22&longitude=121.54&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&current=weather_code&timezone=Asia%2FShanghai&forecast_days=2';
+const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=31.22&longitude=121.54&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&current=weather_code&timezone=Asia%2FShanghai&forecast_days=3';
+const URL_PLAIN = URL_.replace('&current=weather_code', '');
 const KEY = 'planner-weather-v2';
 const kind = c => c === 0 ? ['sun', 'Sunny'] : c <= 2 ? ['part', 'Partly cloudy'] : c === 3 ? ['cloud', 'Cloudy']
   : c <= 48 ? ['cloud', 'Foggy'] : c <= 67 || (c >= 80 && c <= 82) ? ['rain', c <= 57 ? 'Drizzle' : 'Rain']
@@ -39,14 +40,32 @@ function show(data) {
   }).join('');
   el.hidden = false;
 }
-let cached = null;
-try { cached = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' });
-if (cached?.data?.daily?.time?.[0] === today) show(cached.data);
-if (!cached || cached.data?.daily?.time?.[0] !== today || Date.now() - cached.at > 3600e3) {
-  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
-  fetch(URL_, { signal: ctl.signal }).then(r => r.json()).then(data => {
-    show(data); try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch (e) {}
-  }).catch(() => {});
+// Show the last good forecast straight away (shifted to today if it was saved yesterday),
+// then refresh. Try twice, with and without "current", and again when the app comes back on screen.
+const todayS = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' });
+function fromCache() {
+  for (const k of [KEY, 'planner-weather-v1']) {
+    let c = null; try { c = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+    const t = c?.data?.daily?.time, i = t ? t.indexOf(todayS()) : -1;
+    if (i >= 0 && t.length - i >= 2) {
+      const dd = c.data.daily, cut = a => a?.slice(i);
+      return { at: c.at, fresh: i === 0, data: { current: i === 0 ? c.data.current : null,
+        daily: { time: cut(dd.time), weather_code: cut(dd.weather_code), temperature_2m_max: cut(dd.temperature_2m_max), temperature_2m_min: cut(dd.temperature_2m_min), precipitation_probability_max: cut(dd.precipitation_probability_max) } } };
+    }
+  }
+  return null;
 }
+const get = (u, ms) => { const ctl = new AbortController(); setTimeout(() => ctl.abort(), ms); return fetch(u, { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)); };
+let busy = false;
+async function refresh() {
+  const c = fromCache(); if (c) show(c.data);
+  if (busy || (c?.fresh && Date.now() - c.at < 3600e3)) return;
+  busy = true;
+  for (const [u, ms] of [[URL_, 12000], [URL_PLAIN, 15000]]) {
+    try { const data = await get(u, ms); if (data?.daily?.time) { show(data); try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch (e) {} break; } } catch (e) {}
+  }
+  busy = false;
+}
+refresh();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 }
