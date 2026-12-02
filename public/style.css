@@ -96,3 +96,10 @@ input,select,textarea{font:16px system-ui;padding:10px;border-radius:10px;border
 .ssnote{min-height:44px}
 .row.isdone .subj{opacity:.55}
 .day h3 small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.weather{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.wx{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px 16px}
+.wx svg{width:48px;height:48px;flex:none}
+.wx b{font-size:17px}.wx-t{font-size:17px;white-space:nowrap}
+.wx-s{font-size:14px;color:var(--soft)}
+.wx-tip{font-size:14px;font-weight:600;color:var(--red)}
+@media(max-width:600px){.weather{grid-template-columns:minmax(0,1fr)}}

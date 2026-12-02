@@ -1,0 +1,48 @@
+// Today's and tomorrow's weather for Shanghai Pudong from Open-Meteo (free, no key).
+// If it cannot be reached (for example from a network that blocks it), the strip stays hidden.
+{
+const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=31.22&longitude=121.54&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FShanghai&forecast_days=2';
+const KEY = 'planner-weather-v1';
+const kind = c => c === 0 ? ['sun', 'Sunny'] : c <= 2 ? ['part', 'Partly cloudy'] : c === 3 ? ['cloud', 'Cloudy']
+  : c <= 48 ? ['cloud', 'Foggy'] : c <= 67 || (c >= 80 && c <= 82) ? ['rain', c <= 57 ? 'Drizzle' : 'Rain']
+  : c <= 77 || c === 85 || c === 86 ? ['snow', 'Snow'] : ['storm', 'Thunderstorm'];
+const ICON = {
+  sun: '<circle cx="16" cy="16" r="6" fill="#ffc23d"/><g stroke="#ffc23d" stroke-width="2.4" stroke-linecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8"/></g>',
+  part: '<circle cx="12" cy="12" r="5.5" fill="#ffc23d"/><path d="M10 25h13a5 5 0 0 0 0-10 7 7 0 0 0-13 2 4 4 0 0 0 0 8z" fill="#c9d3e0"/>',
+  cloud: '<path d="M8 25h16a6 6 0 0 0 0-12 8 8 0 0 0-15 2.5A4.8 4.8 0 0 0 8 25z" fill="#aab6c6"/>',
+  rain: '<path d="M8 19h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14 2.2A4.4 4.4 0 0 0 8 19z" fill="#8f9db0"/><g stroke="#2b7bff" stroke-width="2.2" stroke-linecap="round"><path d="M11 23l-1.5 4M17 23l-1.5 4M23 23l-1.5 4"/></g>',
+  snow: '<path d="M8 19h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14 2.2A4.4 4.4 0 0 0 8 19z" fill="#aab6c6"/><g fill="#7fb2ff"><circle cx="11" cy="25" r="1.8"/><circle cx="17" cy="27" r="1.8"/><circle cx="23" cy="25" r="1.8"/></g>',
+  storm: '<path d="M8 18h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14 2.2A4.4 4.4 0 0 0 8 18z" fill="#7d8798"/><path d="M17 18l-4 7h4l-2 5 6-8h-4l2-4z" fill="#ffc23d"/>'
+};
+function tip(d) {
+  const t = [];
+  if (d.rain >= 50) t.push('Bring an umbrella');
+  if (d.max <= 8) t.push('Wear a warm coat');
+  else if (d.max >= 30) t.push('Bring water and a hat');
+  return t.join(' · ');
+}
+function show(data) {
+  const el = document.getElementById('weather');
+  if (!el || !data?.daily?.time) return;
+  const dd = data.daily;
+  el.innerHTML = [0, 1].map(i => {
+    const [k, label] = kind(dd.weather_code[i]);
+    const d = { max: Math.round(dd.temperature_2m_max[i]), min: Math.round(dd.temperature_2m_min[i]), rain: dd.precipitation_probability_max?.[i] ?? 0 };
+    const tp = tip(d);
+    return `<div class="wx"><svg viewBox="0 0 32 32" aria-hidden="true">${ICON[k]}</svg>
+      <div><b>${i ? 'Tomorrow' : 'Today'}</b> <span class="wx-t">${d.min}° to ${d.max}°C</span>
+      <div class="wx-s">${label}${d.rain ? ` · ${d.rain}% rain` : ''}</div>${tp ? `<div class="wx-tip">${tp}</div>` : ''}</div></div>`;
+  }).join('');
+  el.hidden = false;
+}
+let cached = null;
+try { cached = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' });
+if (cached?.data?.daily?.time?.[0] === today) show(cached.data);
+if (!cached || cached.data?.daily?.time?.[0] !== today || Date.now() - cached.at > 3600e3) {
+  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+  fetch(URL_, { signal: ctl.signal }).then(r => r.json()).then(data => {
+    show(data); try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch (e) {}
+  }).catch(() => {});
+}
+}
