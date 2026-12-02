@@ -78,17 +78,27 @@ const activitiesOn = d => onDay(d).filter(it => it.kind === 'class' || it.kind =
 // Daily reading is built in: it counts as one homework star when at least one book is logged today.
 const LANGS = ['English', 'Mandarin', 'Both'];
 const readOn = d => reading.filter(r => r.day === d);
+// Draft for the open form. "Both" means one English book and one Mandarin book, each with its own title, pages and photo.
+let readDraft = {};
+const draftLangs = () => readLang === 'Both' ? ['English', 'Mandarin'] : [readLang];
+const dr = g => readDraft[g] || (readDraft[g] = { title: '', pages: '', photo: null });
+function readGroup(g, labelled) {
+  const d = dr(g);
+  return `<div class="readgrp">${labelled ? `<span class="lang lang-${g}">${g}</span>` : ''}
+    <input data-g="${g}" data-f="title" value="${esc(d.title)}" placeholder="Book title (optional)" autocomplete="off">
+    <input data-g="${g}" data-f="pages" value="${esc(d.pages)}" type="number" inputmode="numeric" min="1" max="999" placeholder="Pages" aria-label="${g} pages" class="pages">
+    <label class="btn photo">${d.photo ? 'Retake' : 'Photo'}<input class="readphoto" data-g="${g}" type="file" accept="image/*" capture="environment" hidden></label>
+    ${d.photo ? `<img class="thumb" src="${esc(d.photo)}" alt="">` : ''}</div>`;
+}
 // The details form only opens after Reading is ticked.
 let readOpen = false;
 function readRow() {
   const logs = readOn(today()), ok = logs.length > 0, on = ok || readOpen;
   return `<div class="row ${ok?'isdone':''} readrow"><div class="time">Daily</div>
     <div class="what"><b>Reading</b>
-      ${readOpen ? `<div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select>
-        <input id="readTitle" placeholder="Book title (optional)" autocomplete="off">
-        <input id="readPages" type="number" inputmode="numeric" min="1" max="999" placeholder="Pages" aria-label="Pages read" class="pages">
-        <label class="btn photo">Photo<input id="readPhoto" type="file" accept="image/*" capture="environment" hidden></label>
-        <button class="btn go" data-act="readsave" type="button">Save</button></div>` : ''}
+      ${readOpen ? `<div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select></div>
+        ${draftLangs().map(g => readGroup(g, readLang === 'Both')).join('')}
+        <button class="btn go" data-act="readsave" type="button">Save</button>` : ''}
       ${logs.length ? `<div class="books">${logs.map(bookCard).join('')}</div>${readOpen ? '' : '<button class="linkbtn" data-act="readmore" type="button">+ Add another book</button>'}` : ''}</div>
     <button class="check ${on?'done':''}" data-read="1" aria-label="Done reading">${on?'✓':''}</button></div>`;
 }
@@ -116,11 +126,12 @@ function shrink(file) {
     img.onerror = rej; img.src = url;
   });
 }
-async function logReading(photo) {
-  const pg = parseInt($('readPages')?.value, 10);
-  const row = { family_id: family, day: today(), language: readLang, title: ($('readTitle')?.value || '').trim(), pages: pg > 0 ? pg : null, photo: photo || null };
-  reading.push({ ...row, id: 'tmp' + Date.now() }); readOpen = false; render();
-  const { error } = await sb.from('reading_log').insert(row);
+async function logReading() {
+  const rows = draftLangs().map(g => { const d = dr(g), pg = parseInt(d.pages, 10);
+    return { family_id: family, day: today(), language: g, title: d.title.trim(), pages: pg > 0 ? pg : null, photo: d.photo || null }; });
+  rows.forEach((r, i) => reading.push({ ...r, id: 'tmp' + Date.now() + i }));
+  readDraft = {}; readOpen = false; render();
+  const { error } = await sb.from('reading_log').insert(rows);
   if (error) alertBox(error.message); else load();
 }
 
@@ -223,15 +234,15 @@ function showOverview() {
   $('overview').hidden = false;
 }
 
-const TABS = [['today','Today',vToday],['week','This week',vWeek],['seesaw','Seesaw',vSeesaw],['inbox','To confirm',vInbox],['add','+ Add',vAdd]];
+const TABS = [['today','Today',vToday],['week','This week',vWeek],['seesaw','Seesaw',vSeesaw],['add','+ Add',vAdd],['inbox','To confirm',vInbox]];
 
 function render() {
   const list = homeworkList(), n = list.filter(isDone).length + (readOn(today()).length ? 1 : 0), tot = list.length + 1;
   $('sc').textContent = n; $('tot').textContent = tot;
   $('stars').innerHTML = Array.from({ length: tot }, (_, i) => star(i < n)).join('');
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
-  $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}">${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}${k==='seesaw' && ssTodo() ? `<span class="badge">${ssTodo()}</span>` : ''}</button>`).join('')
-    + `<button class="ov-btn" data-act="overview">Weekly books</button>`;
+  const tabBtn = ([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}" ${k==='inbox' ? 'class="right"' : ''}>${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}${k==='seesaw' && ssTodo() ? `<span class="badge">${ssTodo()}</span>` : ''}</button>`;
+  $('tabs').innerHTML = TABS.slice(0, 3).map(tabBtn).join('') + `<button class="ov-btn" data-act="overview">Weekly books</button>` + TABS.slice(3).map(tabBtn).join('');
   $('view').innerHTML = TABS.find(x => x[0] === tab)[2]();
 }
 
@@ -240,7 +251,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); }
-  else if (d.act === 'readsave') await logReading(null);
+  else if (d.act === 'readsave') await logReading();
   else if (d.act === 'readmore') { readOpen = true; render(); }
   else if (d.read) { const logs = readOn(today());
     if (!logs.length) { readOpen = !readOpen; render(); }
@@ -265,11 +276,12 @@ document.addEventListener('click', async e => {
   else if (d.act === 'reset' && sb.demo) { sb.reset(); load(); }
 });
 document.addEventListener('change', async e => {
-  if (e.target.id === 'readLang') readLang = e.target.value;
+  if (e.target.id === 'readLang') { readLang = e.target.value; render(); }
   if (e.target.classList.contains('ssnote')) await ssSave(e.target.dataset.wk, e.target.dataset.subj, { note: e.target.value.trim() });
-  if (e.target.id === 'readPhoto' && e.target.files[0]) { try { await logReading(await shrink(e.target.files[0])); } catch (err) { alertBox('Could not read that photo.'); } }
+  if (e.target.classList.contains('readphoto') && e.target.files[0]) { try { dr(e.target.dataset.g).photo = await shrink(e.target.files[0]); render(); } catch (err) { alertBox('Could not read that photo.'); } }
 });
 document.addEventListener('change', e => { if (e.target.id === 'fKind') { const c = e.target.value === 'class'; $('wDate').hidden = c; $('wDay').hidden = !c; } });
+document.addEventListener('input', e => { const g = e.target.dataset?.g, f = e.target.dataset?.f; if (g && f) dr(g)[f] = e.target.value; });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'addForm') return; e.preventDefault();
   const kind = $('fKind').value;
