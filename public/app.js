@@ -187,8 +187,8 @@ function hwRow(it) {
 const titleCase = t => String(t || '').replace(/(^|[\s(\-/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 const nameOf = it => ['class', 'event', 'pickup'].includes(it.kind) ? titleCase(it.title) : it.title;
 function actRow(it) {
-  return `<div class="act one"><div class="time">${esc(span(it) || 'All day')}</div>
-    <div class="what"><b>${esc(nameOf(it))}</b>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</div></div>`;
+  return `<div class="act"><div class="time">${esc(span(it) || 'All day')}</div>
+    <div class="what"><b>${esc(nameOf(it))}</b><span>${esc(it.notes)}</span></div></div>`;
 }
 const fmtShort = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 function pickRow(it) {
