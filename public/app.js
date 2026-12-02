@@ -78,16 +78,19 @@ const activitiesOn = d => onDay(d).filter(it => it.kind === 'class' || it.kind =
 // Daily reading is built in: it counts as one homework star when at least one book is logged today.
 const LANGS = ['English', 'Mandarin', 'Both'];
 const readOn = d => reading.filter(r => r.day === d);
+// The details form only opens after Reading is ticked.
+let readOpen = false;
 function readRow() {
-  const logs = readOn(today()), ok = logs.length > 0;
+  const logs = readOn(today()), ok = logs.length > 0, on = ok || readOpen;
   return `<div class="row ${ok?'isdone':''} readrow"><div class="time">Daily</div>
     <div class="what"><b>Reading</b>
-      <div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select>
+      ${readOpen ? `<div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select>
         <input id="readTitle" placeholder="Book title (optional)" autocomplete="off">
         <input id="readPages" type="number" inputmode="numeric" min="1" max="999" placeholder="Pages" aria-label="Pages read" class="pages">
-        <label class="btn photo">Photo<input id="readPhoto" type="file" accept="image/*" capture="environment" hidden></label></div>
-      ${logs.length ? `<div class="books">${logs.map(bookCard).join('')}</div>` : ''}</div>
-    <button class="check ${ok?'done':''}" data-read="1" aria-label="Done reading">${ok?'✓':''}</button></div>`;
+        <label class="btn photo">Photo<input id="readPhoto" type="file" accept="image/*" capture="environment" hidden></label>
+        <button class="btn go" data-act="readsave" type="button">Save</button></div>` : ''}
+      ${logs.length ? `<div class="books">${logs.map(bookCard).join('')}</div>${readOpen ? '' : '<button class="linkbtn" data-act="readmore" type="button">+ Add another book</button>'}` : ''}</div>
+    <button class="check ${on?'done':''}" data-read="1" aria-label="Done reading">${on?'✓':''}</button></div>`;
 }
 const bookCard = r => `<figure class="book">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : `<div class="nophoto">${esc((r.title || r.language).slice(0, 18))}</div>`}
   <figcaption><span class="lang lang-${esc(r.language)}">${esc(r.language)}</span>${r.title ? ' ' + esc(r.title) : ''}${r.pages ? ` <span class="pg">${+r.pages} pages</span>` : ''}</figcaption></figure>`;
@@ -116,7 +119,7 @@ function shrink(file) {
 async function logReading(photo) {
   const pg = parseInt($('readPages')?.value, 10);
   const row = { family_id: family, day: today(), language: readLang, title: ($('readTitle')?.value || '').trim(), pages: pg > 0 ? pg : null, photo: photo || null };
-  reading.push({ ...row, id: 'tmp' + Date.now() }); render();
+  reading.push({ ...row, id: 'tmp' + Date.now() }); readOpen = false; render();
   const { error } = await sb.from('reading_log').insert(row);
   if (error) alertBox(error.message); else load();
 }
@@ -237,8 +240,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); }
+  else if (d.act === 'readsave') await logReading(null);
+  else if (d.act === 'readmore') { readOpen = true; render(); }
   else if (d.read) { const logs = readOn(today());
-    if (!logs.length) await logReading(null);
+    if (!logs.length) { readOpen = !readOpen; render(); }
     else if (b.dataset.sure) { for (const r of logs) await sb.from('reading_log').delete().eq('id', r.id); load(); }
     else { b.dataset.sure = 1; b.textContent = 'Undo'; b.style.fontSize = '13px'; } }
   else if (d.ss) { const r = ssGet(d.wk, d.ss); render(); await ssSave(d.wk, d.ss, { done: !r?.done }); render(); }
