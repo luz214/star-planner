@@ -15,12 +15,12 @@ create table members (
   primary key (family_id, email)
 );
 
--- kind: homework | class | event | library
--- Weekly classes set weekday (0=Sun..6=Sat); everything else sets on_date.
+-- kind: homework | class | event | library | pickup
+-- Weekly classes and weekly pickups set weekday (0=Sun..6=Sat); everything else sets on_date.
 create table items (
   id uuid primary key default gen_random_uuid(),
   family_id uuid not null references families on delete cascade,
-  kind text not null check (kind in ('homework','class','event','library')),
+  kind text not null check (kind in ('homework','class','event','library','pickup')),
   title text not null,
   notes text default '',
   on_date date,

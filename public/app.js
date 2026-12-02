@@ -13,8 +13,8 @@ if (!configured && !demoOn) {
 const sb = demoOn ? window.makeDemoClient() : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const COL = {homework:'var(--red)', class:'var(--sky)', event:'var(--plum)', library:'var(--grass)'};
-const KIND = {homework:'Homework', class:'Class', event:'Event', library:'Library'};
+const COL = {homework:'var(--red)', class:'var(--sky)', event:'var(--plum)', library:'var(--grass)', pickup:'var(--sun)'};
+const KIND = {homework:'Homework', class:'Class', event:'Event', library:'Library', pickup:'Pickup'};
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
@@ -33,7 +33,7 @@ async function boot() {
   const { data: mem } = await sb.from('members').select('family_id, families(child_name)').eq('user_id', session.user.id).limit(1);
   if (!mem || !mem.length) { $('view').innerHTML = `<div class="panel"><h2>Almost there</h2><p>${esc(session.user.email)} is not in a family yet. Ask Mom to add this email.</p><button class="btn" data-act="logout">Sign out</button></div>`; return; }
   family = mem[0].family_id; child = mem[0].families?.child_name || 'My';
-  $('hello').textContent = `${child}'s Day`;
+  $('hello').textContent = `${child}'s week`;
   await load();
   sb.channel('fam').on('postgres_changes', { event: '*', schema: 'public' }, load).subscribe();
 }
@@ -63,7 +63,7 @@ const isDone = it => done.has(it.id + '|' + keyDay(it));
 
 function onDay(dateStr) {
   const dow = new Date(dateStr + 'T12:00').getDay();
-  return items.filter(it => it.kind === 'class' ? it.weekday === dow : it.on_date === dateStr);
+  return items.filter(it => it.weekday != null && !it.on_date ? it.weekday === dow : it.on_date === dateStr);
 }
 const byTime = (x, y) => (x.start_time || '99').localeCompare(y.start_time || '99');
 // Homework (and library returns): due today or tomorrow, plus anything late and not yet done.
@@ -74,6 +74,11 @@ function homeworkList() {
     .sort((x, y) => x.on_date.localeCompare(y.on_date) || byTime(x, y));
 }
 const activitiesOn = d => onDay(d).filter(it => it.kind === 'class' || it.kind === 'event').sort(byTime);
+// Pickup: a one-off pickup on a date replaces the usual weekly pickup for that day.
+function pickupsOn(d) {
+  const all = onDay(d).filter(it => it.kind === 'pickup'), once = all.filter(it => it.on_date);
+  return (once.length ? once : all).sort(byTime);
+}
 
 // ---------- reading ----------
 // Daily reading is built in: it counts as one homework star when at least one book is logged today.
@@ -167,13 +172,19 @@ function actRow(it) {
   return `<div class="act"><div class="time">${esc(hm(it.start_time) || 'All day')}</div>
     <div class="what"><b>${esc(it.title)}</b><span>${esc(it.notes)}</span></div></div>`;
 }
+function pickRow(it) {
+  return `<div class="act pick"><div class="time">${esc(hm(it.start_time) || '–')}</div>
+    <div class="what"><b>${esc(it.title)}</b><span>${esc([it.notes, it.on_date ? 'Today only' : 'Every ' + DAYS[it.weekday]].filter(Boolean).join(' · '))}</span></div>
+    <button class="x" data-del="${it.id}" aria-label="Delete pickup">✕</button></div>`;
+}
 function vToday() {
-  const hw = homeworkList(), acts = activitiesOn(today()), next = activitiesOn(ymd(addDays(now(), 1)));
+  const hw = homeworkList(), acts = activitiesOn(today()), pick = pickupsOn(today()), next = activitiesOn(ymd(addDays(now(), 1)));
   const prep = [...new Set(next.flatMap(it => it.bring || []))];
   return `<div class="three">
     <div class="panel"><h2>Homework</h2>${readRow()}${pianoRow()}${hw.map(hwRow).join('')}</div>
-    <div class="panel"><h2>Activities today</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities today.</div>'}</div>
-    <div class="panel prep"><h2>Get ready for tomorrow</h2>
+    <div class="col"><div class="panel pickp"><h2>Pickup</h2>${pick.length ? pick.map(pickRow).join('') : '<div class="empty">No pickup set for today. Add one in + Add.</div>'}</div>
+    <div class="panel"><h2>Activities</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities today.</div>'}</div></div>
+    <div class="panel prep"><h2>Ready for tmr</h2>
       ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}
       ${next.length ? `<p class="note">For ${next.map(it => esc(it.title)).join(', ')}</p>` : ''}</div>
   </div>${now().getDay() === 0 ? `<div class="panel"><h2>Reading this week</h2>${readingSummary(0)}</div>` : ''}`;
@@ -225,12 +236,13 @@ function vInbox() {
 }
 function vAdd() {
   return `<div class="panel"><h2>Add something</h2><form class="add" id="addForm">
-    <label class="f">Type<select id="fKind"><option value="homework">Homework</option><option value="class">Weekly class (activity)</option><option value="event">Special event (activity)</option><option value="library">Library book</option></select></label>
-    <label class="f">What<input id="fTitle" required placeholder="Math workbook p.24"></label>
-    <label class="f" id="wDate">Date (due date for homework)<input id="fDate" type="date" value="${today()}"></label>
-    <label class="f" id="wDay" hidden>Every<select id="fDay">${DAYS.map((d,i) => `<option value="${i}">${d}</option>`).join('')}</select></label>
+    <label class="f">Type<select id="fKind"><option value="homework">Homework</option><option value="activity">Activity</option><option value="pickup">Pickup</option><option value="library">Library book</option></select></label>
+    <label class="f"><span id="lTitle">What</span><input id="fTitle" required placeholder="Math workbook p.24"></label>
+    <label class="f" id="wRep" hidden>How often<select id="fRep"><option value="once">Just once</option><option value="weekly">Every week</option></select></label>
+    <label class="f" id="wDate"><span id="lDate">Due date</span><input id="fDate" type="date" value="${today()}"></label>
+    <div class="f" id="wDay" hidden>Every<div class="daypick">${[1,2,3,4,5,6,0].map(i => `<label><input type="checkbox" name="fDay" value="${i}">${DAYS[i]}</label>`).join('')}</div></div>
     <label class="f">Time (optional)<input id="fTime" type="time"></label>
-    <label class="f">Bring / wear the day of (comma separated)<input id="fBring" placeholder="Swim bag, uniform"></label>
+    <label class="f" id="wBring">Bring / wear the day of (comma separated)<input id="fBring" placeholder="Swim bag, uniform"></label>
     <label class="f">Notes<input id="fNotes" placeholder="Room B213, pickup: Dad"></label>
     <div style="align-self:end"><button class="btn go">Save</button></div></form></div>
     <p class="note">${sb.demo ? 'Sample data mode: changes stay on this device only. <button class="btn" data-act="reset">Reset sample data</button> ' : 'Signed in. '}<button class="btn" data-act="logout">${sb.demo ? 'Leave sample mode' : 'Sign out'}</button></p>`;
@@ -303,15 +315,28 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'readLang') { readLang = e.target.value; render(); }
   if (e.target.classList.contains('readphoto') && e.target.files[0]) { try { dr(e.target.dataset.g).photo = await shrink(e.target.files[0]); render(); } catch (err) { alertBox('Could not read that photo.'); } }
 });
-document.addEventListener('change', e => { if (e.target.id === 'fKind') { const c = e.target.value === 'class'; $('wDate').hidden = c; $('wDay').hidden = !c; } });
+// Add form: only Activity and Pickup can repeat; everything is "Just once" unless you choose "Every week".
+function addFormSync() {
+  const k = $('fKind').value, canRep = k === 'activity' || k === 'pickup', weekly = canRep && $('fRep').value === 'weekly';
+  $('wRep').hidden = !canRep; if (!canRep) $('fRep').value = 'once';
+  $('wDate').hidden = weekly; $('wDay').hidden = !weekly; $('wBring').hidden = k === 'pickup';
+  $('lTitle').textContent = k === 'pickup' ? 'Where' : 'What';
+  $('fTitle').placeholder = { homework: 'Math workbook p.24', activity: 'Swimming', pickup: 'School gate 3', library: 'Return: Magic Tree House #3' }[k];
+  $('fNotes').placeholder = k === 'pickup' ? 'Who picks up, e.g. Dad' : 'Room B213, pickup: Dad';
+  $('lDate').textContent = k === 'homework' || k === 'library' ? 'Due date' : 'Date';
+}
+document.addEventListener('change', e => { if (e.target.id === 'fKind' || e.target.id === 'fRep') addFormSync(); });
 document.addEventListener('input', e => { const g = e.target.dataset?.g, f = e.target.dataset?.f; if (g && f) dr(g)[f] = e.target.value; });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'addForm') return; e.preventDefault();
-  const kind = $('fKind').value;
-  const row = { family_id: family, kind, title: $('fTitle').value.trim(), notes: $('fNotes').value.trim(),
-    start_time: $('fTime').value || null, bring: $('fBring').value.split(',').map(s => s.trim()).filter(Boolean),
-    on_date: kind === 'class' ? null : $('fDate').value, weekday: kind === 'class' ? +$('fDay').value : null };
-  const { error } = await sb.from('items').insert(row);
+  const k = $('fKind').value, weekly = $('fRep').value === 'weekly';
+  const kind = k === 'activity' ? (weekly ? 'class' : 'event') : k;
+  const days = weekly ? [...document.querySelectorAll('input[name=fDay]:checked')].map(x => +x.value) : [null];
+  if (!days.length) { alertBox('Pick at least one day.'); return; }
+  const base = { family_id: family, kind, title: $('fTitle').value.trim(), notes: $('fNotes').value.trim(),
+    start_time: $('fTime').value || null, bring: k === 'pickup' ? [] : $('fBring').value.split(',').map(s => s.trim()).filter(Boolean) };
+  const rows = days.map(d => ({ ...base, on_date: weekly ? null : $('fDate').value, weekday: weekly ? d : null }));
+  const { error } = await sb.from('items').insert(rows);
   if (error) { alertBox(error.message); return; }
   tab = kind === 'class' ? 'week' : 'today'; load();
 });

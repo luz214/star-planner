@@ -1,7 +1,7 @@
 // Sample-data mode: a tiny in-memory stand-in for Supabase, saved in this browser only.
 // Used before the database is connected, or anytime with #demo in the address.
 window.makeDemoClient = function () {
-  const KEY = 'planner-demo-v7';
+  const KEY = 'planner-demo-v8';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
   const dow = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDay(); };
@@ -19,6 +19,11 @@ window.makeDemoClient = function () {
       { id: 'c3', family_id: F, kind: 'class', title: 'Mandarin tutoring', notes: '', weekday: 4, start_time: '16:30:00', bring: [] },
       { id: 'c4', family_id: F, kind: 'class', title: 'Soccer', notes: 'Wear sports kit', weekday: 6, start_time: '09:00:00', bring: ['Water bottle', 'Shin guards'] },
       { id: 'c5', family_id: F, kind: 'class', title: 'Art', notes: '', weekday: 0, start_time: '14:00:00', bring: [] },
+      { id: 'p1', family_id: F, kind: 'pickup', title: 'School gate 3', notes: 'Mum', weekday: 1, start_time: '15:20:00', bring: [] },
+      { id: 'p2', family_id: F, kind: 'pickup', title: 'School gate 3', notes: 'Ayi', weekday: 2, start_time: '15:20:00', bring: [] },
+      { id: 'p3', family_id: F, kind: 'pickup', title: 'Swimming pool lobby', notes: 'Dad', weekday: 3, start_time: '17:00:00', bring: [] },
+      { id: 'p4', family_id: F, kind: 'pickup', title: 'School gate 3', notes: 'Mum', weekday: 4, start_time: '15:20:00', bring: [] },
+      { id: 'p5', family_id: F, kind: 'pickup', title: 'School gate 3', notes: 'Dad', weekday: 5, start_time: '15:20:00', bring: [] },
       { id: 'e1', family_id: F, kind: 'event', title: 'Personal Growth Assembly', notes: 'the Theatre, parents invited', on_date: day(1), start_time: '14:30:00', bring: [] },
       { id: 'e2', family_id: F, kind: 'event', title: 'Science Museum trip', notes: 'Be at school 8:15', on_date: day(3), start_time: '08:15:00', bring: ['Uniform', 'Lunch box', 'Permission slip'] }
     ],

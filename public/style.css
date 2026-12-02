@@ -147,3 +147,13 @@ body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w
 @media(prefers-color-scheme:dark){.goal b{color:#e6cffb}}
 @media(max-width:720px){.goals{grid-template-columns:minmax(0,1fr)}}
 .ssone{max-width:640px}
+/* Today: middle column stacks Pickup + Activities */
+.col{display:grid;gap:20px;align-content:start;min-width:0}
+.act.pick{grid-template-columns:auto 1fr auto}
+.pickp h2{color:var(--red)}
+.act.pick .x{background:none;border:0;color:var(--muted,#8a7a99);font-size:16px;cursor:pointer;padding:4px 8px}
+.daypick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.daypick label{display:flex;align-items:center;gap:4px;padding:6px 10px;border:1.5px solid var(--line);border-radius:999px;font-weight:600;font-size:14px;cursor:pointer}
+.daypick label:has(input:checked){background:var(--plum);color:#fff;border-color:var(--plum)}
+.daypick input{margin:0}
+[hidden]{display:none!important}
