@@ -20,3 +20,6 @@ alter table items add constraint items_kind_check check (kind in ('homework','cl
 -- 3) Repeat with a date range (From / Until) for any item
 alter table items add column if not exists start_date date;
 alter table items add column if not exists end_date date;
+
+-- 4) End time for activities
+alter table items add column if not exists end_time time;
