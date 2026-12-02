@@ -215,3 +215,5 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .pickdate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .btn.backtoday{background:#ffe0f0;border-color:#ffc2e0;color:#5a1d3e}
 @media(prefers-color-scheme:dark){.btn.backtoday{background:#4a2240;border-color:#6b2f5c;color:#ffd6ec}}
+.btn.backtoday,.btn.backtoday:hover{background:#3a3340;border-color:#3a3340;color:#fff}
+@media(prefers-color-scheme:dark){.btn.backtoday{background:#4a4450;border-color:#4a4450;color:#fff}}
