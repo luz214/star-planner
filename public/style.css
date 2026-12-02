@@ -139,3 +139,11 @@ body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w
 .ssstars svg{width:40px;height:40px}.ssstars b{font-size:26px;color:var(--red);margin-left:8px}
 .ssdue{font-size:17px;margin:0 0 6px}.ssdue.urgent{color:#e0157d}
 .top{grid-template-columns:minmax(0,1fr)}
+.goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.goal{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+.goal b{font-size:16px;color:var(--plum)}.goal span{font-weight:700;color:var(--red);font-size:18px}
+.gstars{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px}.gstars svg{width:34px;height:34px}
+.goal.met{border-color:var(--red);box-shadow:0 0 0 2px var(--sun)}
+@media(prefers-color-scheme:dark){.goal b{color:#e6cffb}}
+@media(max-width:720px){.goals{grid-template-columns:minmax(0,1fr)}}
+.ssone{max-width:640px}

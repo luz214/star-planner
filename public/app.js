@@ -20,7 +20,7 @@ const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = t => t ? t.slice(0,5) : '';
 
-let family = null, child = 'My', items = [], done = new Set(), inbox = [], reading = [], seesaw = [], tab = 'today', readLang = 'English';
+let family = null, child = 'My', items = [], done = new Set(), inbox = [], reading = [], seesaw = [], practice = [], tab = 'today', readLang = 'English';
 const now = () => new Date();
 const today = () => ymd(now());
 
@@ -47,14 +47,15 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT
 // ---------- data ----------
 async function load() {
   const since = ymd(addDays(now(), -60));
-  const [a, b, c, r, ss] = await Promise.all([
+  const [a, b, c, r, ss, pr] = await Promise.all([
     sb.from('items').select('*').eq('family_id', family),
     sb.from('done').select('item_id, day').gte('day', since),
     sb.from('inbox').select('*').eq('family_id', family).eq('status', 'pending').order('created_at'),
     sb.from('reading_log').select('*').eq('family_id', family).gte('day', since).order('created_at'),
-    sb.from('seesaw_check').select('*').eq('family_id', family).gte('week_start', since)
+    sb.from('seesaw_check').select('*').eq('family_id', family).gte('week_start', since),
+    sb.from('practice_log').select('*').eq('family_id', family).gte('day', since)
   ]);
-  items = a.data || []; done = new Set((b.data || []).map(r => r.item_id + '|' + r.day)); inbox = c.data || []; reading = r.data || []; seesaw = ss.data || [];
+  items = a.data || []; done = new Set((b.data || []).map(r => r.item_id + '|' + r.day)); inbox = c.data || []; reading = r.data || []; seesaw = ss.data || []; practice = pr.data || [];
   render();
 }
 const keyDay = it => it.kind === 'class' ? today() : (it.on_date || today());
@@ -89,6 +90,22 @@ function readGroup(g, labelled) {
     <input data-g="${g}" data-f="pages" value="${esc(d.pages)}" type="number" inputmode="numeric" min="1" max="999" placeholder="Pages" aria-label="${g} pages" class="pages">
     <label class="btn photo">${d.photo ? 'Retake' : 'Photo'}<input class="readphoto" data-g="${g}" type="file" accept="image/*" capture="environment" hidden></label>
     ${d.photo ? `<img class="thumb" src="${esc(d.photo)}" alt="">` : ''}</div>`;
+}
+// Piano: one tick per day of practice.
+const pianoOn = d => practice.some(r => r.day === d && r.activity === 'Piano');
+function pianoRow() {
+  const ok = pianoOn(today());
+  return `<div class="row ${ok?'isdone':''}"><div class="time">Daily</div><div class="what"><b>Piano</b></div>
+    <button class="check ${ok?'done':''}" data-piano="1" aria-label="Piano practised">${ok?'✓':''}</button></div>`;
+}
+// Weekly star goals (Mon to Sun): one star per day the box was ticked.
+const GOALS = [['Reading English', 3, d => reading.some(r => r.day === d && (r.language === 'English' || r.language === 'Both'))],
+               ['Reading Mandarin', 3, d => reading.some(r => r.day === d && (r.language === 'Mandarin' || r.language === 'Both'))],
+               ['Piano', 5, pianoOn]];
+function renderGoals() {
+  const mon = addDays(now(), -((now().getDay() + 6) % 7)), days = [0,1,2,3,4,5,6].map(i => ymd(addDays(mon, i)));
+  $('goals').innerHTML = GOALS.map(([name, goal, hit]) => { const n = days.filter(hit).length;
+    return `<div class="goal ${n >= goal ? 'met' : ''}"><b>${name}</b><div class="gstars">${Array.from({ length: Math.max(goal, n) }, (_, i) => star(i < n)).join('')}</div><span>${n}/${goal}</span></div>`; }).join('');
 }
 // The details form only opens after Reading is ticked.
 let readOpen = false;
@@ -154,7 +171,7 @@ function vToday() {
   const hw = homeworkList(), acts = activitiesOn(today()), next = activitiesOn(ymd(addDays(now(), 1)));
   const prep = [...new Set(next.flatMap(it => it.bring || []))];
   return `<div class="three">
-    <div class="panel"><h2>Homework</h2>${readRow()}${hw.map(hwRow).join('')}</div>
+    <div class="panel"><h2>Homework</h2>${readRow()}${pianoRow()}${hw.map(hwRow).join('')}</div>
     <div class="panel"><h2>Activities today</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities today.</div>'}</div>
     <div class="panel prep"><h2>Get ready for tomorrow</h2>
       ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}
@@ -186,17 +203,15 @@ function ssDue(wk) {
   return { label, left, text: left > 1 ? `${left} days left` : left === 1 ? 'Due tomorrow' : left === 0 ? 'Due today' : 'Late' };
 }
 function vSeesaw() {
-  const wk = ssWeek(), last = ssWeek(-1), n = SUBJECTS.length - ssTodo(), due = ssDue(wk);
-  const lastMissing = SUBJECTS.filter(x => !ssGet(last, x)?.done);
+  const wk = ssWeek(), n = SUBJECTS.length - ssTodo(), due = ssDue(wk);
   const fmt = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const urgent = n < SUBJECTS.length && due.left <= 1;
-  return `<div class="grid"><div class="panel"><h2>Seesaw homework</h2>
+  return `<div class="ssone"><div class="panel"><h2>Seesaw homework</h2>
       <div class="ssstars">${SUBJECTS.map((_, i) => star(i < n)).join('')}<b>${n}/${SUBJECTS.length}</b></div>
       <p class="ssdue ${urgent ? 'urgent' : ''}">Due <b>${due.label}</b> · ${n === SUBJECTS.length ? 'All handed in!' : due.text}</p>
       ${SUBJECTS.map(x => ssRow(wk, x)).join('')}
       <p class="note">Posted ${fmt(wk)}. Tick each subject when it is handed in on Seesaw. <a href="https://app.seesaw.me" target="_blank" rel="noopener">Open Seesaw</a></p></div>
-    <div class="panel"><h2>Last week</h2><p class="note">Due ${ssDue(last).label} · ${lastMissing.length ? `missing: ${lastMissing.join(', ')}` : 'all handed in'}</p>
-      ${SUBJECTS.map(x => ssRow(last, x)).join('')}</div></div>`;
+  </div>`;
 }
 async function ssSave(wk, subj, patch) {
   const r = ssGet(wk, subj);
@@ -246,6 +261,7 @@ const TABS = [['today','Today',vToday],['week','This week',vWeek],['seesaw','See
 
 function render() {
   $('date').textContent = now().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+  renderGoals();
   const tabBtn = ([k, n]) => `<button data-tab="${k}" aria-selected="${k===tab}" ${k==='inbox' ? 'class="right"' : ''}>${n}${k==='inbox' && inbox.length ? `<span class="badge">${inbox.length}</span>` : ''}${k==='seesaw' && ssTodo() ? `<span class="badge">${ssTodo()}</span>` : ''}</button>`;
   $('tabs').innerHTML = TABS.slice(0, 3).map(tabBtn).join('') + `<button class="ov-btn" data-act="overview">Weekly books</button>` + TABS.slice(3).map(tabBtn).join('');
   $('view').innerHTML = TABS.find(x => x[0] === tab)[2]();
@@ -256,6 +272,9 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); }
+  else if (d.piano) { const t = today(), on = pianoOn(t);
+    if (on) { practice = practice.filter(r => !(r.day === t && r.activity === 'Piano')); render(); await sb.from('practice_log').delete().match({ family_id: family, day: t, activity: 'Piano' }); }
+    else { const row = { family_id: family, day: t, activity: 'Piano' }; practice.push(row); render(); const { error } = await sb.from('practice_log').insert(row); if (error) { alertBox(error.message); load(); } } }
   else if (d.act === 'readsave') await logReading();
   else if (d.act === 'readmore') { readOpen = true; render(); }
   else if (d.read) { const logs = readOn(today());

@@ -1,7 +1,7 @@
 // Sample-data mode: a tiny in-memory stand-in for Supabase, saved in this browser only.
 // Used before the database is connected, or anytime with #demo in the address.
 window.makeDemoClient = function () {
-  const KEY = 'planner-demo-v6';
+  const KEY = 'planner-demo-v7';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
   const dow = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDay(); };
@@ -23,6 +23,7 @@ window.makeDemoClient = function () {
       { id: 'e2', family_id: F, kind: 'event', title: 'Science Museum trip', notes: 'Be at school 8:15', on_date: day(3), start_time: '08:15:00', bring: ['Uniform', 'Lunch box', 'Permission slip'] }
     ],
     done: [],
+    practice_log: [{ family_id: F, day: day(-1), activity: 'Piano' }],
     seesaw_check: (() => { const thu = n => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 3) % 7) + n * 7); return ymd(d); };
       return [{ family_id: F, week_start: thu(0), subject: 'Math', done: true, note: 'Fractions video' },
               { family_id: F, week_start: thu(0), subject: 'Mandarin', done: false, note: 'Read the poem aloud' },

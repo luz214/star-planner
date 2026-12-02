@@ -72,6 +72,16 @@ create table seesaw_check (
   primary key (family_id, week_start, subject)
 );
 
+-- Daily practice ticks (Piano for now): one row per activity per day.
+create table practice_log (
+  family_id uuid not null references families on delete cascade,
+  day date not null,
+  activity text not null,
+  primary key (family_id, day, activity)
+);
+alter table practice_log enable row level security;
+create policy prc on practice_log for all using (family_id in (select my_families())) with check (family_id in (select my_families()));
+
 -- Link a signed-in user to every family that invited their email.
 create or replace function claim_membership() returns void
 language sql security definer set search_path = public as $$
@@ -102,4 +112,4 @@ create policy ssw on seesaw_check for all using (family_id in (select my_familie
 create policy rdg on reading_log for all using (family_id in (select my_families())) with check (family_id in (select my_families()));
 
 -- Realtime so Mom, Dad and the iPad update each other instantly.
-alter publication supabase_realtime add table items, done, inbox, reading_log, seesaw_check;
+alter publication supabase_realtime add table items, done, inbox, reading_log, seesaw_check, practice_log;
