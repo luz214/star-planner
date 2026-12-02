@@ -471,5 +471,18 @@ document.addEventListener('touchend', e => {
 }, { passive: true });
 function alertBox(msg) { $('view').insertAdjacentHTML('afterbegin', `<div class="panel" style="border-color:var(--red)">Could not save: ${esc(msg)}</div>`); }
 setInterval(() => { if (family) render(); }, 60_000); // roll over at midnight
+// Keep the Home Screen app up to date: when a newer version is published, reload once to get it.
+const APP_V = (document.querySelector('script[src*="app.js"]')?.src.match(/v=(\d+)/) || [])[1];
+async function checkUpdate() {
+  try {
+    const v = (await (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim();
+    if (APP_V && /^\d+$/.test(v) && +v > +APP_V && sessionStorage.getItem('reloadedFor') !== v) {
+      sessionStorage.setItem('reloadedFor', v);
+      location.replace(location.pathname + '?v=' + v + location.hash);
+    }
+  } catch (e) {}
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); if (family) render(); } });
 boot().catch(err => { $('login').hidden = false; $('loginMsg').textContent = 'Could not reach the server. Check the internet and try again.'; console.error(err); });
 }
