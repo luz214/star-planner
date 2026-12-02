@@ -77,11 +77,11 @@ const activitiesOn = d => onDay(d).filter(it => it.kind === 'class' || it.kind =
 
 // ---------- reading ----------
 // Daily reading is built in: it counts as one homework star when at least one book is logged today.
-const LANGS = ['English', 'Mandarin', 'Both'];
+const LANGS = ['English', 'Mandarin'];
 const readOn = d => reading.filter(r => r.day === d);
-// Draft for the open form. "Both" means one English book and one Mandarin book, each with its own title, pages and photo.
+// Draft for the open form: one book at a time; "+ Add another book" adds the next one.
 let readDraft = {};
-const draftLangs = () => readLang === 'Both' ? ['English', 'Mandarin'] : [readLang];
+const draftLangs = () => [readLang];
 const dr = g => readDraft[g] || (readDraft[g] = { title: '', pages: '', photo: null });
 function readGroup(g, labelled) {
   const d = dr(g);
@@ -114,7 +114,7 @@ function readRow() {
   return `<div class="row ${ok?'isdone':''} readrow"><div class="time">Daily</div>
     <div class="what"><b>Reading</b>
       ${readOpen ? `<div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select></div>
-        ${draftLangs().map(g => readGroup(g, readLang === 'Both')).join('')}
+        ${draftLangs().map(g => readGroup(g, false)).join('')}
         <button class="btn go" data-act="readsave" type="button">Save</button>` : ''}
       ${logs.length ? `<div class="books">${logs.map(bookCard).join('')}</div>${readOpen ? '' : '<button class="linkbtn" data-act="readmore" type="button">+ Add another book</button>'}` : ''}</div>
     <button class="check ${on?'done':''}" data-read="1" aria-label="Done reading">${on?'✓':''}</button></div>`;
