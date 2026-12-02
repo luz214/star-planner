@@ -30,8 +30,7 @@ function show(data) {
     const d = { max: Math.round(dd.temperature_2m_max[i]), min: Math.round(dd.temperature_2m_min[i]), rain: dd.precipitation_probability_max?.[i] ?? 0 };
     const tp = tip(d);
     return `<div class="wx"><svg viewBox="0 0 32 32" role="img" aria-label="${label}"><title>${label}</title>${ICON[k]}</svg>
-      <div><b>${i ? 'Tomorrow' : 'Today'}</b> <span class="wx-t">${d.min}°-${d.max}°C</span>
-${tp ? `<div class="wx-tip">${tp}</div>` : ''}</div></div>`;
+      <div><span class="wx-t">${d.min}°-${d.max}°C</span><b>${i ? 'Tomorrow' : 'Today'}</b>${tp ? `<span class="wx-tip">${tp}</span>` : ''}</div></div>`;
   }).join('');
   el.hidden = false;
 }

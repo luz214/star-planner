@@ -185,3 +185,13 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .top .wx>div{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;white-space:nowrap}
 .top .wx-tip{flex-basis:100%}
 @media(min-width:601px){.top .weather{top:14px;right:16px}}
+/* Weather v2: two tiles side by side, big icon, temp then day */
+.top .weather{flex-direction:row;gap:8px}
+.top .wx{flex-direction:column;align-items:center;text-align:center;padding:6px 10px;gap:2px;min-width:92px}
+.top .wx svg{width:44px;height:44px}
+.top .wx>div{flex-direction:column;align-items:center;row-gap:0}
+.top .wx-t{font-size:15px;font-weight:700}
+.top .wx b{font-size:12px;font-weight:600;color:#d9c6f0}
+.top .wx-tip{white-space:normal;max-width:110px;line-height:1.2}
+@media(max-width:600px){.top .wx svg{width:36px;height:36px}}
+@media(min-width:601px){.top .weather{top:50%;transform:translateY(-50%)}}
