@@ -208,3 +208,5 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .act.one .what b{font-size:15px}
 .act.one .what small{font-size:12px}
 .act.one .time{font-size:13px}
+.sub.spacer{visibility:hidden}
+.grid4 .act{align-items:baseline}

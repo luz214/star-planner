@@ -213,7 +213,7 @@ function vToday() {
   return `${dayPager()}<div class="grid4">
     <div class="panel"><h2>Homework</h2><h3 class="sub">Daily</h3>${readRow()}${mathRow()}
       <h3 class="sub">Special</h3>${hw.length ? hw.map(hwRow).join('') : '<div class="empty">Add homework in + Add.</div>'}</div>
-    <div class="panel"><h2>Activities</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities.</div>'}</div>
+    <div class="panel"><h2>Activities</h2><h3 class="sub spacer" aria-hidden="true">Daily</h3>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities.</div>'}</div>
     <div class="panel pickp"><h2>Pickup</h2>${pick.length ? pick.map(pickRow).join('') : '<div class="empty">No pickup set. Add one in + Add.</div>'}</div>
     <div class="panel prep"><h2>Pack for Tomorrow</h2>
       ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}</div>
