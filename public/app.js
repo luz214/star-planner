@@ -183,14 +183,17 @@ function hwRow(it) {
     <div class="what"><b>${esc(it.title)}</b><span>${it.kind === 'library' ? tag(it) : ''}${esc(it.notes)}</span></div>
     <button class="check ${isDone(it)?'done':''}" data-done="${it.id}" data-day="${it.on_date}" aria-label="Done">${isDone(it)?'✓':''}</button></div>`;
 }
+// Activity, event and pickup names show with Each Word Capitalised (Chinese is left as is).
+const titleCase = t => String(t || '').replace(/(^|[\s(\-/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+const nameOf = it => ['class', 'event', 'pickup'].includes(it.kind) ? titleCase(it.title) : it.title;
 function actRow(it) {
-  return `<div class="act"><div class="time">${esc(span(it) || 'All day')}</div>
-    <div class="what"><b>${esc(it.title)}</b><span>${esc(it.notes)}</span></div></div>`;
+  return `<div class="act one"><div class="time">${esc(span(it) || 'All day')}</div>
+    <div class="what"><b>${esc(nameOf(it))}</b>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</div></div>`;
 }
 const fmtShort = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 function pickRow(it) {
   return `<div class="act pick"><div class="time">${esc(hm(it.start_time) || '–')}</div>
-    <div class="what"><b>${esc(it.title)}</b><span>${esc(it.notes || '')}</span></div></div>`;
+    <div class="what"><b>${esc(nameOf(it))}</b><span>${esc(it.notes || '')}</span></div></div>`;
 }
 // Things to pack the day before, by activity name.
 const AUTO_BRING = [[/artistic swimming/i, 'Swimming bag'], [/piano learning/i, 'Piano bag']];
@@ -207,12 +210,12 @@ function vToday() {
   const v = viewDay(), tm = ymd(addDays(new Date(v + 'T12:00'), 1));
   const hw = homeworkList(), acts = activitiesOn(v), pick = pickupsOn(v), next = activitiesOn(tm);
   const prep = [...new Set(next.flatMap(packFor))];
-  return `${dayPager()}<div class="three">
+  return `${dayPager()}<div class="grid4">
     <div class="panel"><h2>Homework</h2><h3 class="sub">Daily</h3>${readRow()}${mathRow()}
       <h3 class="sub">Special</h3>${hw.length ? hw.map(hwRow).join('') : '<div class="empty">Add homework in + Add.</div>'}</div>
-    <div class="col"><div class="panel"><h2>Activities</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities.</div>'}</div>
-    <div class="panel pickp"><h2>Pickup</h2>${pick.length ? pick.map(pickRow).join('') : '<div class="empty">No pickup set. Add one in + Add.</div>'}</div></div>
-    <div class="panel prep"><h2>Ready for tmr</h2>
+    <div class="panel"><h2>Activities</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities.</div>'}</div>
+    <div class="panel pickp"><h2>Pickup</h2>${pick.length ? pick.map(pickRow).join('') : '<div class="empty">No pickup set. Add one in + Add.</div>'}</div>
+    <div class="panel prep"><h2>Pack for Tomorrow</h2>
       ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}</div>
   </div>${new Date(v + 'T12:00').getDay() === 0 ? `<div class="panel"><h2>Reading this week</h2>${readingSummary(0)}</div>` : ''}`;
 }
@@ -220,7 +223,7 @@ function vWeek() {
   const start = addDays(now(), -((now().getDay() + 6) % 7)); // Monday
   return `<div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(start, i), s = ymd(d);
     const list = activitiesOn(s);
-    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(it.title)}<br><i>${esc(span(it))}</i>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</span></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
+    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(nameOf(it))}<br><i>${esc(span(it))}</i>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</span></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
     <p class="note">To change or delete something, use Edit.</p>`;
 }
 // Seesaw: the school posts homework every Thursday for these subjects. One checklist per week (Thu to Wed).
@@ -291,7 +294,7 @@ function vEdit() {
   const mon = addDays(now(), -((now().getDay() + 6) % 7) + editOff * 7);
   return `<div class="pager"><button class="btn" data-edit-wk="-1" aria-label="Previous week">‹</button><b>${fmtDay(mon)} to ${fmtDay(addDays(mon, 6))}</b><button class="btn" data-edit-wk="1" aria-label="Next week">›</button>${editOff ? '<button class="btn" data-edit-wk="0">This week</button>' : ''}</div>
     <div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(mon, i), s = ymd(d), list = onDay(s).sort(byTime);
-    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(x => `<button class="cls editable" data-edit="${x.id}" style="background:${COL[x.kind]}"><span><small class="k">${KIND[x.kind]}${isRep(x) ? ' · repeats' : ''}</small>${esc(x.title)}<br><i>${esc(span(x))}</i>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span></button>`).join('') : '<div class="empty">Nothing</div>'}</div>`; }).join('')}</div>
+    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(x => `<button class="cls editable" data-edit="${x.id}" style="background:${COL[x.kind]}"><span><small class="k">${KIND[x.kind]}${isRep(x) ? ' · repeats' : ''}</small>${esc(nameOf(x))}<br><i>${esc(span(x))}</i>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span></button>`).join('') : '<div class="empty">Nothing</div>'}</div>`; }).join('')}</div>
     <p class="note">Tap anything to change or delete it.</p>`;
 }
 // ---------- weekly books ----------

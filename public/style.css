@@ -195,3 +195,16 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .top .wx-tip{white-space:normal;max-width:110px;line-height:1.2}
 @media(max-width:600px){.top .wx svg{width:36px;height:36px}}
 @media(min-width:601px){.top .weather{top:50%;transform:translateY(-50%)}}
+/* Today: 2 x 2 — Homework | Activities, Pickup | Pack for Tomorrow */
+.grid4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:600px){.grid4{grid-template-columns:minmax(0,1fr)}}
+.act.one{grid-template-columns:max-content minmax(0,1fr)}
+.act.one .what{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+.act.one .what b{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.act.one .what small{flex:none;font-size:13px;color:var(--soft)}
+.act.one .time{white-space:nowrap;font-size:15px}
+.act.one{gap:10px}
+.act.one .what{gap:6px}
+.act.one .what b{font-size:15px}
+.act.one .what small{font-size:12px}
+.act.one .time{font-size:13px}
