@@ -169,3 +169,19 @@ h2+h3.sub{margin-top:4px}
 button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;cursor:pointer;display:block}
 .cls small.k{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.85;margin:0 0 2px}
 @media(max-width:900px){.tabs{gap:6px}.tabs button{padding:8px 12px;font-size:15px}}
+/* Weather: small, top right of the title bar */
+.top .weather{display:flex;flex-direction:column;gap:6px;margin:0;align-self:start;justify-self:end}
+.top .wx{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:5px 10px;gap:8px}
+.top .wx svg{width:26px;height:26px}
+.top .wx b,.top .wx-t{font-size:13px;color:#fff}
+.top .wx-s{font-size:11px;color:#d9c6f0}
+.top .wx-tip{font-size:11px;color:#ffb3d9}
+@media(max-width:600px){.top .weather{grid-template-columns:none}.top{grid-template-columns:minmax(0,1fr)}.top .weather{flex-direction:row;justify-self:start}}
+@media(min-width:601px){.top .weather{position:absolute;top:16px;right:18px}}
+@media(max-width:600px){.top .weather{position:static;margin-top:10px}.top .wx-s{white-space:nowrap}}
+.top .weather{gap:4px}
+.top .wx{padding:3px 10px 3px 6px;border-radius:12px}
+.top .wx svg{width:22px;height:22px}
+.top .wx>div{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;white-space:nowrap}
+.top .wx-tip{flex-basis:100%}
+@media(min-width:601px){.top .weather{top:14px;right:16px}}
