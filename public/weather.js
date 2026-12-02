@@ -1,8 +1,8 @@
 // Today's and tomorrow's weather for Shanghai Pudong from Open-Meteo (free, no key).
 // If it cannot be reached (for example from a network that blocks it), the strip stays hidden.
 {
-const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=31.22&longitude=121.54&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FShanghai&forecast_days=2';
-const KEY = 'planner-weather-v1';
+const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=31.22&longitude=121.54&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&current=weather_code&timezone=Asia%2FShanghai&forecast_days=2';
+const KEY = 'planner-weather-v2';
 const kind = c => c === 0 ? ['sun', 'Sunny'] : c <= 2 ? ['part', 'Partly cloudy'] : c === 3 ? ['cloud', 'Cloudy']
   : c <= 48 ? ['cloud', 'Foggy'] : c <= 67 || (c >= 80 && c <= 82) ? ['rain', c <= 57 ? 'Drizzle' : 'Rain']
   : c <= 77 || c === 85 || c === 86 ? ['snow', 'Snow'] : ['storm', 'Thunderstorm'];
@@ -26,7 +26,12 @@ function show(data) {
   if (!el || !data?.daily?.time) return;
   const dd = data.daily;
   el.innerHTML = [0, 1].map(i => {
-    const [k, label] = kind(dd.weather_code[i]);
+    // The daily code is the worst hour of the day (a bit of drizzle late at night makes the whole day "rain").
+    // So Today shows the weather right now, and rain only shows when it is likely (50% or more).
+    let code = i === 0 && data.current?.weather_code != null ? data.current.weather_code : dd.weather_code[i];
+    const prob = dd.precipitation_probability_max?.[i] ?? 0;
+    if (code >= 51 && !(i === 0 && data.current?.weather_code === code) && prob < 50) code = 3;
+    const [k, label] = kind(code);
     const d = { max: Math.round(dd.temperature_2m_max[i]), min: Math.round(dd.temperature_2m_min[i]), rain: dd.precipitation_probability_max?.[i] ?? 0 };
     const tp = tip(d);
     return `<div class="wx"><svg viewBox="0 0 32 32" role="img" aria-label="${label}"><title>${label}</title>${ICON[k]}</svg>
