@@ -38,21 +38,18 @@ async function boot() {
   await load();
   sb.channel('fam').on('postgres_changes', { event: '*', schema: 'public' }, load).subscribe();
 }
+// Email + password works inside the Home Screen app (a link from email would open Safari instead).
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  // A code typed into the app works inside the Home Screen app (a tapped link would open Safari instead).
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
+  if (error) $('loginMsg').textContent = /invalid/i.test(error.message) ? 'Email or password is not right.' : `Could not sign in: ${error.message}`;
+});
+$('sendLink').addEventListener('click', async () => {
+  if (!$('email').reportValidity()) return;
   const { error } = await sb.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-  if (error) { $('loginMsg').textContent = /rate|limit/i.test(error.message) ? 'Too many emails just now. Wait about an hour, or use the last code you got.' : `Could not send: ${error.message}`; return; }
-  $('loginForm').hidden = true; $('codeForm').hidden = false; $('code').focus();
-  $('loginMsg').textContent = `We emailed a code to ${$('email').value.trim()}. Type it here. You only need to do this once on each device.`;
+  $('loginMsg').textContent = error ? (/rate|limit/i.test(error.message) ? 'Too many emails just now. Wait about an hour.' : `Could not send: ${error.message}`)
+    : 'Check your email and open the link in Safari. Then set a password under + Add, and use it here.';
 });
-$('codeForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const { error } = await sb.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
-  if (error) $('loginMsg').textContent = 'That code did not work. Check it, or send a new one.';
-});
-$('haveCode').addEventListener('click', () => { if (!$('email').reportValidity()) return; $('loginForm').hidden = true; $('codeForm').hidden = false; $('code').focus(); $('loginMsg').textContent = 'Type the code from your latest email.'; });
-$('codeBack').addEventListener('click', () => { $('codeForm').hidden = true; $('loginForm').hidden = false; $('loginMsg').textContent = ''; });
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
 
 // ---------- data ----------
@@ -305,6 +302,7 @@ function formHtml(it) {
 }
 function vAdd() {
   return `<div class="panel"><h2>Add something</h2>${formHtml(null)}</div>
+    ${sb.demo ? '' : `<div class="panel"><h2>Password</h2><form class="pwform" id="pwForm"><input id="newPw" type="password" minlength="6" required placeholder="New password (6+ characters)" autocomplete="new-password"><button class="btn go">Set password</button></form><p class="note" id="pwMsg">Set a password once, then sign in with email and password on any device, including the Home Screen app.</p></div>`}
     <p class="note">${sb.demo ? 'Sample data mode: changes stay on this device only. <button class="btn" data-act="reset">Reset sample data</button> ' : 'Signed in. '}<button class="btn" data-act="logout">${sb.demo ? 'Leave sample mode' : 'Sign out'}</button></p>`;
 }
 // Edit: a calendar of everything (homework, activities, pickups) for parents. Tap an item to change or delete it.
@@ -410,6 +408,12 @@ document.addEventListener('change', e => {
   dayOff = Math.max(lo, Math.min(hi, n)); readOpen = false; render();
 });
 document.addEventListener('input', e => { const g = e.target.dataset?.g, f = e.target.dataset?.f; if (g && f) dr(g)[f] = e.target.value; });
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'pwForm') return; e.preventDefault();
+  const { error } = await sb.auth.updateUser({ password: $('newPw').value });
+  $('pwMsg').textContent = error ? `Could not set: ${error.message}` : 'Password saved. Use it with your email to sign in.';
+  if (!error) $('newPw').value = '';
+});
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'addForm') return; e.preventDefault();
   const kind = $('fKind').value, weekly = $('fRep').value === 'weekly';
