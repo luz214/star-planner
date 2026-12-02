@@ -40,9 +40,19 @@ async function boot() {
 }
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
+  // A code typed into the app works inside the Home Screen app (a tapped link would open Safari instead).
   const { error } = await sb.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-  $('loginMsg').textContent = error ? `Could not send: ${error.message}` : 'Check your email and tap the link. You only need to do this once on each device.';
+  if (error) { $('loginMsg').textContent = /rate|limit/i.test(error.message) ? 'Too many emails just now. Wait about an hour, or use the last code you got.' : `Could not send: ${error.message}`; return; }
+  $('loginForm').hidden = true; $('codeForm').hidden = false; $('code').focus();
+  $('loginMsg').textContent = `We emailed a code to ${$('email').value.trim()}. Type it here. You only need to do this once on each device.`;
 });
+$('codeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
+  if (error) $('loginMsg').textContent = 'That code did not work. Check it, or send a new one.';
+});
+$('haveCode').addEventListener('click', () => { if (!$('email').reportValidity()) return; $('loginForm').hidden = true; $('codeForm').hidden = false; $('code').focus(); $('loginMsg').textContent = 'Type the code from your latest email.'; });
+$('codeBack').addEventListener('click', () => { $('codeForm').hidden = true; $('loginForm').hidden = false; $('loginMsg').textContent = ''; });
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
 
 // ---------- data ----------

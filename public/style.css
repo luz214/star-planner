@@ -217,3 +217,4 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 @media(prefers-color-scheme:dark){.btn.backtoday{background:#4a2240;border-color:#6b2f5c;color:#ffd6ec}}
 .btn.backtoday,.btn.backtoday:hover{background:#3a3340;border-color:#3a3340;color:#fff}
 @media(prefers-color-scheme:dark){.btn.backtoday{background:#4a4450;border-color:#4a4450;color:#fff}}
+#codeForm{display:flex;gap:8px;flex-wrap:wrap;max-width:480px;margin-top:16px}#codeForm input{flex:1 1 160px;font-size:22px;letter-spacing:.2em}#codeForm[hidden]{display:none}

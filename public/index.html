@@ -9,14 +9,15 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planner">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 <main class="band">
   <section id="login">
-    <h1>Star Planner</h1>
-    <p>Sign in with your email. We'll send you a link.</p>
-    <form id="loginForm"><input id="email" type="email" required placeholder="you@example.com"><button class="btn go">Send link</button></form>
+    <h1>Aria's week</h1>
+    <p>Sign in with your email. We'll email you a code.</p>
+    <form id="loginForm"><input id="email" type="email" required placeholder="you@example.com" autocomplete="email"><button class="btn go">Send code</button><button class="btn" type="button" id="haveCode">I have a code</button></form>
+    <form id="codeForm" hidden><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required placeholder="6-digit code"><button class="btn go">Sign in</button><button class="btn" type="button" id="codeBack">Use another email</button></form>
     <p id="loginMsg" class="note"></p>
     <button class="btn" id="demoBtn" type="button">Try with sample data</button>
   </section>
@@ -31,10 +32,10 @@
     <div id="overview" class="ov" hidden></div>
   </section>
 </main>
-<script src="supabase.js?v=35"></script>
-<script src="config.js?v=35"></script>
-<script src="demo.js?v=35"></script>
-<script src="app.js?v=35"></script>
-<script src="weather.js?v=35"></script>
+<script src="supabase.js?v=36"></script>
+<script src="config.js?v=36"></script>
+<script src="demo.js?v=36"></script>
+<script src="app.js?v=36"></script>
+<script src="weather.js?v=36"></script>
 </body>
 </html>
