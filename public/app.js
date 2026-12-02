@@ -122,7 +122,7 @@ async function logReading(photo) {
 }
 
 // ---------- views ----------
-const star = on => `<svg viewBox="0 0 24 24" class="${on?'on':''}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z" fill="${on?'var(--sun)':'none'}" stroke="${on?'#e09a00':'var(--line)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const star = on => `<svg viewBox="0 0 24 24" class="${on?'on':''}"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z" fill="${on?'var(--sun)':'none'}" stroke="${on?'#c2187a':'var(--line)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 const bring = it => it.bring?.length ? `<div class="bring">${it.bring.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '';
 const tag = it => `<span class="tag" style="background:${COL[it.kind]}">${KIND[it.kind]}</span>`;
 
