@@ -206,7 +206,7 @@ function dayPager() {
     <label class="pickdate"><b>${label}${dayOff === 0 ? ' · Today' : ''}</b><span aria-hidden="true">▾</span>
       <input type="date" id="dayPick" value="${viewDay()}" min="${ymd(addDays(now(), lo))}" max="${ymd(addDays(now(), hi))}" aria-label="Pick a date"></label>
     <button class="btn" data-day-go="1" ${dayOff >= hi ? 'disabled' : ''} aria-label="Next day">›</button>
-    ${dayOff ? '<button class="btn" data-day-go="0">Back to today</button>' : ''}</div>`;
+    ${dayOff ? '<button class="btn backtoday" data-day-go="0">Back to today</button>' : ''}</div>`;
 }
 // Homework that comes with an activity on the same day (ticks are kept in practice_log by name).
 const LINKED_HW = [[/english writing/i, '灰熊English']];
