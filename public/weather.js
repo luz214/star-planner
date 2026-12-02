@@ -1,4 +1,5 @@
-// Today's and tomorrow's weather for Shanghai Pudong from Open-Meteo (free, no key).
+// Today's and tomorrow's weather for Shanghai Pudong. Uses QWeather (和风天气, reachable in China) when a key is set
+// in config.js, and Open-Meteo (free, no key) as the fallback.
 // If it cannot be reached (for example from a network that blocks it), the strip stays hidden.
 {
 const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=31.22&longitude=121.54&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&current=weather_code&timezone=Asia%2FShanghai&forecast_days=3';
@@ -21,6 +22,21 @@ function tip(d) {
   if (d.max <= 8) t.push('Wear a warm coat');
   else if (d.max >= 30) t.push('Bring water and a hat');
   return t.join(' · ');
+}
+// QWeather icon codes -> the WMO codes used below, so both sources draw the same way.
+const qwToWmo = ic => { ic = +ic;
+  if (ic === 100 || ic === 150) return 0; if (ic <= 103 || (ic >= 151 && ic <= 153)) return 2; if (ic === 104) return 3;
+  if (ic >= 302 && ic <= 304) return 95; if (ic === 309) return 51; if (ic >= 300 && ic < 400) return 61;
+  if (ic >= 400 && ic < 500) return 71; return 45; };
+async function fromQWeather() {
+  const cfg = window.PLANNER_CONFIG || {}; if (!cfg.QWEATHER_KEY || !cfg.QWEATHER_HOST) throw 'no key';
+  const base = `https://${cfg.QWEATHER_HOST.replace(/^https?:\/\//, '').replace(/\/$/, '')}/v7/weather/`, q = `?location=101020600&key=${encodeURIComponent(cfg.QWEATHER_KEY)}`; // 101020600 = Pudong
+  const [d3, now] = await Promise.all([get(base + '3d' + q, 10000), get(base + 'now' + q, 10000).catch(() => null)]);
+  if (d3?.code !== '200' || !d3.daily?.length) throw 'qweather ' + d3?.code;
+  const dd = d3.daily, code = dd.map(x => qwToWmo(x.iconDay));
+  return { source: 'qweather', current: now?.code === '200' ? { weather_code: qwToWmo(now.now.icon) } : null,
+    daily: { time: dd.map(x => x.fxDate), weather_code: code, temperature_2m_max: dd.map(x => +x.tempMax), temperature_2m_min: dd.map(x => +x.tempMin),
+      precipitation_probability_max: code.map(c => c >= 51 ? 60 : 0) } };
 }
 function show(data) {
   const el = document.getElementById('weather');
@@ -61,8 +77,8 @@ async function refresh() {
   const c = fromCache(); if (c) show(c.data);
   if (busy || (c?.fresh && Date.now() - c.at < 3600e3)) return;
   busy = true;
-  for (const [u, ms] of [[URL_, 12000], [URL_PLAIN, 15000]]) {
-    try { const data = await get(u, ms); if (data?.daily?.time) { show(data); try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch (e) {} break; } } catch (e) {}
+  for (const src of [fromQWeather, () => get(URL_, 12000), () => get(URL_PLAIN, 15000)]) {
+    try { const data = await src(); if (data?.daily?.time) { show(data); try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch (e) {} break; } } catch (e) {}
   }
   busy = false;
 }
