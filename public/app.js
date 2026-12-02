@@ -2,7 +2,9 @@
 const cfg = window.PLANNER_CONFIG || {};
 const configured = !!(window.supabase && cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes('YOUR-PROJECT'));
 let demoOn = location.hash === '#demo';
-try { demoOn = demoOn || localStorage.getItem('planner-demo-on') === '1'; } catch (e) {}
+// Once the database is connected, sample mode only runs with #demo in the address.
+try { if (configured) localStorage.removeItem('planner-demo-on'); else demoOn = demoOn || localStorage.getItem('planner-demo-on') === '1'; } catch (e) {}
+if (configured) document.getElementById('demoBtn').hidden = true;
 document.getElementById('demoBtn').addEventListener('click', () => { try { localStorage.setItem('planner-demo-on', '1'); } catch (e) {} location.hash = 'demo'; location.reload(); });
 if (!configured && !demoOn) {
   document.getElementById('loginMsg').textContent = 'Not connected to the database yet. You can try it with sample data.';
