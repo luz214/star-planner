@@ -105,17 +105,17 @@ function readGroup(g, labelled) {
     <label class="btn photo">${d.photo ? 'Retake' : 'Photo'}<input class="readphoto" data-g="${g}" type="file" accept="image/*" capture="environment" hidden></label>
     ${d.photo ? `<img class="thumb" src="${esc(d.photo)}" alt="">` : ''}</div>`;
 }
-// Piano: one tick per day of practice.
-const pianoOn = d => practice.some(r => r.day === d && r.activity === 'Piano');
-function pianoRow() {
-  const ok = pianoOn(today());
-  return `<div class="row ${ok?'isdone':''}"><div class="time">Daily</div><div class="what"><b>Piano</b></div>
-    <button class="check ${ok?'done':''}" data-piano="1" aria-label="Piano practised">${ok?'✓':''}</button></div>`;
+// Math: one tick per day (5 a week earns all stars).
+const mathOn = d => practice.some(r => r.day === d && r.activity === 'Math');
+function mathRow() {
+  const ok = mathOn(today());
+  return `<div class="row daily ${ok?'isdone':''}"><div class="what"><b>Math</b></div>
+    <button class="check ${ok?'done':''}" data-math="1" aria-label="Math done">${ok?'✓':''}</button></div>`;
 }
 // Weekly star goals (Mon to Sun): one star per day the box was ticked.
 const GOALS = [['Reading English', 3, d => reading.some(r => r.day === d && (r.language === 'English' || r.language === 'Both'))],
-               ['Reading Mandarin', 3, d => reading.some(r => r.day === d && (r.language === 'Mandarin' || r.language === 'Both'))],
-               ['Piano', 5, pianoOn]];
+               ['中文阅读', 3, d => reading.some(r => r.day === d && (r.language === 'Mandarin' || r.language === 'Both'))],
+               ['Math', 5, mathOn]];
 function renderGoals() {
   const mon = addDays(now(), -((now().getDay() + 6) % 7)), days = [0,1,2,3,4,5,6].map(i => ymd(addDays(mon, i)));
   $('goals').innerHTML = GOALS.map(([name, goal, hit]) => { const n = days.filter(hit).length;
@@ -125,7 +125,7 @@ function renderGoals() {
 let readOpen = false;
 function readRow() {
   const logs = readOn(today()), ok = logs.length > 0, on = ok || readOpen;
-  return `<div class="row ${ok?'isdone':''} readrow"><div class="time">Daily</div>
+  return `<div class="row daily ${ok?'isdone':''} readrow">
     <div class="what"><b>Reading</b>
       ${readOpen ? `<div class="readctl"><select id="readLang" aria-label="Language">${LANGS.map(l => `<option ${l===readLang?'selected':''}>${l}</option>`).join('')}</select></div>
         ${draftLangs().map(g => readGroup(g, false)).join('')}
@@ -191,7 +191,8 @@ function vToday() {
   const hw = homeworkList(), acts = activitiesOn(today()), pick = pickupsOn(today()), next = activitiesOn(ymd(addDays(now(), 1)));
   const prep = [...new Set(next.flatMap(it => it.bring || []))];
   return `<div class="three">
-    <div class="panel"><h2>Homework</h2>${readRow()}${pianoRow()}${hw.map(hwRow).join('')}</div>
+    <div class="panel"><h2>Homework</h2><h3 class="sub">Daily</h3>${readRow()}${mathRow()}
+      <h3 class="sub">Special</h3>${hw.length ? hw.map(hwRow).join('') : '<div class="empty">Nothing special. Add homework in + Add.</div>'}</div>
     <div class="col"><div class="panel pickp"><h2>Pickup</h2>${pick.length ? pick.map(pickRow).join('') : '<div class="empty">No pickup set for today. Add one in + Add.</div>'}</div>
     <div class="panel"><h2>Activities</h2>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities today.</div>'}</div></div>
     <div class="panel prep"><h2>Ready for tmr</h2>
@@ -296,9 +297,9 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); }
-  else if (d.piano) { const t = today(), on = pianoOn(t);
-    if (on) { practice = practice.filter(r => !(r.day === t && r.activity === 'Piano')); render(); await sb.from('practice_log').delete().match({ family_id: family, day: t, activity: 'Piano' }); }
-    else { const row = { family_id: family, day: t, activity: 'Piano' }; practice.push(row); render(); const { error } = await sb.from('practice_log').insert(row); if (error) { alertBox(error.message); load(); } } }
+  else if (d.math) { const t = today(), on = mathOn(t);
+    if (on) { practice = practice.filter(r => !(r.day === t && r.activity === 'Math')); render(); await sb.from('practice_log').delete().match({ family_id: family, day: t, activity: 'Math' }); }
+    else { const row = { family_id: family, day: t, activity: 'Math' }; practice.push(row); render(); const { error } = await sb.from('practice_log').insert(row); if (error) { alertBox(error.message); load(); } } }
   else if (d.act === 'readsave') await logReading();
   else if (d.act === 'readmore') { readOpen = true; render(); }
   else if (d.read) { const logs = readOn(today());
