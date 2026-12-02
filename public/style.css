@@ -1,5 +1,6 @@
+:root{color-scheme:light}
 :root{--bg:#fff8e8;--card:#fff;--ink:#2a2233;--soft:#6d6476;--line:#efe3cc;--red:#ff5a36;--sky:#2b7bff;--grass:#1aa863;--sun:#ffc23d;--plum:#8a5cf6}
-@media(prefers-color-scheme:dark){:root{--bg:#1c1a23;--card:#28252f;--ink:#f6efe4;--soft:#b9b0c2;--line:#3a3542}}
+
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;margin:0;overflow-x:clip}
 .band{padding:max(24px,env(safe-area-inset-top)) max(5vw,16px) 40px;max-width:1240px;margin:0 auto}
@@ -106,7 +107,7 @@ input,select,textarea{font:16px system-ui;padding:10px;border-radius:10px;border
 
 /* ---------- Cute gothic theme: black, lavender and pink, with little stars, hearts, skulls and bows ---------- */
 :root{--bg:#efe6fb;--card:#fff;--ink:#24182f;--soft:#6f5d82;--line:#dccbf2;--red:#ff4fa3;--sky:#8a5cf6;--grass:#b04fd6;--sun:#ff8cc6;--plum:#4b2a6b}
-@media(prefers-color-scheme:dark){:root{--bg:#17111f;--card:#241a30;--ink:#f7eefe;--soft:#bba8d0;--line:#3d2c50}body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cg%20fill%3D%22%23ff8cc6%22%20opacity%3D%22.16%22%3E%3Cpath%20d%3D%22M24%2014l3.2%206.6%207.2%201-5.2%205%201.2%207.2L24%2030.4l-6.4%203.4%201.2-7.2-5.2-5%207.2-1z%22/%3E%3Cpath%20d%3D%22M112%2022c-3-5-11-3-11%203%200%205%207%209%2011%2013%204-4%2011-8%2011-13%200-6-8-8-11-3z%22/%3E%3Cg%20transform%3D%22translate%2860%2092%29%22%3E%3Cpath%20d%3D%22M0%20-14a13%2012%200%200%201%2013%2012c0%205-3%208-6%209v5h-14v-5c-3-1-6-4-6-9a13%2012%200%200%201%2013-12z%22/%3E%3Ccircle%20cx%3D%22-5%22%20cy%3D%22-2%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%225%22%20cy%3D%22-2%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M-3%206h1.5v4h-1.5zM1.5%206h1.5v4h-1.5z%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28130%20118%29%22%3E%3Cpath%20d%3D%22M0%200l-12-7v14zM0%200l12-7v14z%22/%3E%3Ccircle%20r%3D%223.5%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2270%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%22130%22%20r%3D%222%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%22150%22%20r%3D%221.8%22/%3E%3Cpath%20d%3D%22M96%2076l1.6%203.4%203.6.4-2.6%202.5.6%203.6-3.2-1.7-3.2%201.7.6-3.6-2.6-2.5%203.6-.4z%22/%3E%3C/g%3E%3C/svg%3E")}}
+
 body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cg%20fill%3D%22%237b4fb3%22%20opacity%3D%22.13%22%3E%3Cpath%20d%3D%22M24%2014l3.2%206.6%207.2%201-5.2%205%201.2%207.2L24%2030.4l-6.4%203.4%201.2-7.2-5.2-5%207.2-1z%22/%3E%3Cpath%20d%3D%22M112%2022c-3-5-11-3-11%203%200%205%207%209%2011%2013%204-4%2011-8%2011-13%200-6-8-8-11-3z%22/%3E%3Cg%20transform%3D%22translate%2860%2092%29%22%3E%3Cpath%20d%3D%22M0%20-14a13%2012%200%200%201%2013%2012c0%205-3%208-6%209v5h-14v-5c-3-1-6-4-6-9a13%2012%200%200%201%2013-12z%22/%3E%3Ccircle%20cx%3D%22-5%22%20cy%3D%22-2%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%225%22%20cy%3D%22-2%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M-3%206h1.5v4h-1.5zM1.5%206h1.5v4h-1.5z%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28130%20118%29%22%3E%3Cpath%20d%3D%22M0%200l-12-7v14zM0%200l12-7v14z%22/%3E%3Ccircle%20r%3D%223.5%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2270%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%22130%22%20r%3D%222%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%22150%22%20r%3D%221.8%22/%3E%3Cpath%20d%3D%22M96%2076l1.6%203.4%203.6.4-2.6%202.5.6%203.6-3.2-1.7-3.2%201.7.6-3.6-2.6-2.5%203.6-.4z%22/%3E%3C/g%3E%3C/svg%3E");font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
 .top{background:#1b1220 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cg%20fill%3D%22%23ff8cc6%22%20opacity%3D%22.22%22%3E%3Cpath%20d%3D%22M24%2014l3.2%206.6%207.2%201-5.2%205%201.2%207.2L24%2030.4l-6.4%203.4%201.2-7.2-5.2-5%207.2-1z%22/%3E%3Cpath%20d%3D%22M112%2022c-3-5-11-3-11%203%200%205%207%209%2011%2013%204-4%2011-8%2011-13%200-6-8-8-11-3z%22/%3E%3Cg%20transform%3D%22translate%2860%2092%29%22%3E%3Cpath%20d%3D%22M0%20-14a13%2012%200%200%201%2013%2012c0%205-3%208-6%209v5h-14v-5c-3-1-6-4-6-9a13%2012%200%200%201%2013-12z%22/%3E%3Ccircle%20cx%3D%22-5%22%20cy%3D%22-2%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%225%22%20cy%3D%22-2%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M-3%206h1.5v4h-1.5zM1.5%206h1.5v4h-1.5z%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28130%20118%29%22%3E%3Cpath%20d%3D%22M0%200l-12-7v14zM0%200l12-7v14z%22/%3E%3Ccircle%20r%3D%223.5%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2270%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%22130%22%20r%3D%222%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%22150%22%20r%3D%221.8%22/%3E%3Cpath%20d%3D%22M96%2076l1.6%203.4%203.6.4-2.6%202.5.6%203.6-3.2-1.7-3.2%201.7.6-3.6-2.6-2.5%203.6-.4z%22/%3E%3C/g%3E%3C/svg%3E");color:#fff;border-radius:28px;padding:22px 26px;position:relative;box-shadow:0 0 0 3px var(--sun)}
 .top h1{color:#fff}
@@ -116,14 +117,14 @@ body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w
 #login h1{color:var(--plum)}
 .panel,.stars,.wx,.day{border-color:var(--line);border-radius:22px}
 .panel h2,.ov-card h2{color:var(--plum)}
-@media(prefers-color-scheme:dark){.panel h2,.ov-card h2,#login h1{color:#e6cffb}}
+
 .tabs button[aria-selected=true]{background:#1b1220;border-color:#1b1220;color:#fff}
 .ov-btn{background:var(--red)}
 .check.done{background:var(--red);border-color:var(--red)}
 .btn.go{background:#1b1220;border-color:#1b1220}
 .day.today{border-color:var(--red);box-shadow:0 0 0 2px var(--sun)}
 .bring span,.prep .bring span{background:#ffe0f0;color:#5a1d3e}
-@media(prefers-color-scheme:dark){.bring span,.prep .bring span{background:#4a2240;color:#ffd6ec}}
+
 .time.late,.ov-due,.wx-tip{color:#e0157d}
 .linkbtn{background:none;border:0;color:var(--sky);font:600 15px inherit;padding:8px 0;cursor:pointer}
 .ov-btn{margin-left:0}
@@ -144,7 +145,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w
 .goal b{font-size:16px;color:var(--plum)}.goal span{font-weight:700;color:var(--red);font-size:18px}
 .gstars{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px}.gstars svg{width:34px;height:34px}
 .goal.met{border-color:var(--red);box-shadow:0 0 0 2px var(--sun)}
-@media(prefers-color-scheme:dark){.goal b{color:#e6cffb}}
+
 @media(max-width:720px){.goals{grid-template-columns:minmax(0,1fr)}}
 .ssone{max-width:640px}
 /* Today: middle column stacks Pickup + Activities */
@@ -214,9 +215,9 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .pickdate span{color:var(--plum);font-size:13px}
 .pickdate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .btn.backtoday{background:#ffe0f0;border-color:#ffc2e0;color:#5a1d3e}
-@media(prefers-color-scheme:dark){.btn.backtoday{background:#4a2240;border-color:#6b2f5c;color:#ffd6ec}}
+
 .btn.backtoday,.btn.backtoday:hover{background:#3a3340;border-color:#3a3340;color:#fff}
-@media(prefers-color-scheme:dark){.btn.backtoday{background:#4a4450;border-color:#4a4450;color:#fff}}
+
 #codeForm{display:flex;gap:8px;flex-wrap:wrap;max-width:480px;margin-top:16px}#codeForm input{flex:1 1 160px;font-size:22px;letter-spacing:.2em}#codeForm[hidden]{display:none}
 #loginForm input#pw{flex:1 1 160px}
 .pwform{display:flex;gap:8px;flex-wrap:wrap}.pwform input{flex:1 1 220px;font:inherit;padding:10px 12px;border-radius:12px;border:2px solid var(--line)}
@@ -230,7 +231,7 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .stamp{position:absolute;right:18px;top:14px;width:170px;height:170px;color:#d6246e;opacity:.55;transform:rotate(-14deg);pointer-events:none;mix-blend-mode:multiply;animation:stampIn .35s cubic-bezier(.2,1.6,.4,1) both}
 .stamp svg{width:100%;height:100%;font-family:system-ui,sans-serif}
 @keyframes stampIn{from{transform:rotate(-14deg) scale(1.8);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:.55}}
-@media(prefers-color-scheme:dark){.stamp{color:#ff7ab6;mix-blend-mode:normal;opacity:.6}}
+
 @media(max-width:600px){.stamp{width:130px;height:130px;right:8px;top:8px}}
 .stamp{opacity:.8;right:100px;top:8px;width:180px;height:180px}
 @keyframes stampIn{from{transform:rotate(-14deg) scale(1.8);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:.8}}
