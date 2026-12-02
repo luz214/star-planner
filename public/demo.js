@@ -1,7 +1,7 @@
 // Sample-data mode: a tiny in-memory stand-in for Supabase, saved in this browser only.
 // Used before the database is connected, or anytime with #demo in the address.
 window.makeDemoClient = function () {
-  const KEY = 'planner-demo-v10';
+  const KEY = 'planner-demo-v11';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
   const dow = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDay(); };
@@ -16,7 +16,7 @@ window.makeDemoClient = function () {
       { id: 'a4', family_id: F, kind: 'library', title: 'Return book: Magic Tree House #3', notes: 'Overdue', on_date: day(-2), bring: [] },
       { id: 'c1', family_id: F, kind: 'class', title: 'Piano', notes: 'Pickup: Dad', weekday: 1, start_time: '15:30:00', bring: ['Piano book'] },
       { id: 'c2', family_id: F, kind: 'class', title: 'Swimming', notes: '', weekday: 3, start_time: '16:00:00', bring: ['Swimming bag', 'Goggles'] },
-      { id: 'c3', family_id: F, kind: 'class', title: 'Mandarin tutoring', notes: '', weekday: 4, start_time: '16:30:00', bring: [] },
+      { id: 'c3', family_id: F, kind: 'class', title: 'Artistic swimming', notes: 'School', weekday: 4, start_time: '16:30:00', bring: [] },
       { id: 'c4', family_id: F, kind: 'class', title: 'Soccer', notes: 'Wear sports kit', weekday: 6, start_time: '09:00:00', bring: ['Water bottle', 'Shin guards'] },
       { id: 'c5', family_id: F, kind: 'class', title: 'Art', notes: '', weekday: 0, start_time: '14:00:00', bring: [] },
       { id: 'r1', family_id: F, kind: 'homework', title: 'Times tables practice', notes: 'Repeats until end of term', weekday: new Date().getDay(), start_date: day(-14), end_date: day(30), bring: [] },
