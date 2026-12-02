@@ -224,3 +224,4 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .scopepick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .scopepick label{display:flex;align-items:center;gap:6px;padding:8px 14px;border:2px solid var(--line);border-radius:999px;font-weight:600;cursor:pointer}
 .scopepick label:has(input:checked){background:var(--plum);color:#fff;border-color:var(--plum)}
+.cls.school{color:#2a2230}.cls.school i,.cls.school small{color:#4b4452;opacity:1}

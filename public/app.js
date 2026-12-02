@@ -237,11 +237,12 @@ function vToday() {
       ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}</div>
   </div>${new Date(v + 'T12:00').getDay() === 0 ? `<div class="panel"><h2>Reading this week</h2>${readingSummary(0)}</div>` : ''}`;
 }
+const atSchool = it => /^\s*(school|学校)\s*$/i.test(it.notes || '');
 function vWeek() {
   const start = addDays(now(), -((now().getDay() + 6) % 7)); // Monday
   return `<div class="week">${[0,1,2,3,4,5,6].map(i => { const d = addDays(start, i), s = ymd(d);
     const list = activitiesOn(s);
-    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(it => `<div class="cls" style="background:${COL[it.kind]}"><span>${esc(nameOf(it))}<br><i>${esc(span(it))}</i>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</span></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
+    return `<div class="day ${s===today()?'today':''}"><h3>${DAYS[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</h3>${list.length ? list.map(it => `<div class="cls ${atSchool(it) ? 'school' : ''}" style="background:${atSchool(it) ? '#e6e3ea' : COL[it.kind]}"><span>${esc(nameOf(it))}<br><i>${esc(span(it))}</i>${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</span></div>`).join('') : '<div class="empty">Free</div>'}</div>`; }).join('')}</div>
     <p class="note">To change or delete something, use Edit.</p>`;
 }
 // Seesaw: the school posts homework every Thursday for these subjects. One checklist per week (Thu to Wed).
