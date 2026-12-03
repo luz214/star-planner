@@ -242,3 +242,12 @@ button.cls.editable{width:100%;text-align:left;border:0;font:inherit;color:#fff;
 .langbtn span{padding:3px 10px;border-radius:999px;color:#d9c6f0}
 .langbtn span.on{background:#ff8cc6;color:#1b1220}
 .netbar{position:sticky;top:0;z-index:50;background:#3a2348;color:#fff;font-size:14px;text-align:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+/* Phones: day label short on other days, Back to today on the same row; Today panels Pickup > Activities > Homework > Pack; menu in two rows */
+.pager .ds{display:none}
+@media(max-width:600px){
+.pager{flex-wrap:nowrap;gap:6px}.pager .dl{display:none}.pager .ds{display:inline}
+.pager .pickdate{padding:6px 10px;white-space:nowrap}.pager b{font-size:16px}
+.pager .btn{padding:8px 11px;flex:none}.pager .backtoday{margin-left:auto;font-size:13px;padding:8px 10px;white-space:nowrap}
+.grid4 .pickp{order:1}.grid4 .actp{order:2}.grid4 .hwp{order:3}.grid4 .prep{order:4}.grid4 .actp .spacer{display:none}
+.tabs{gap:5px;margin:14px 0}.tabs button{font-size:12.5px;padding:6px 8px;min-height:36px}
+}

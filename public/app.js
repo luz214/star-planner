@@ -249,8 +249,9 @@ const packFor = it => [...(it.bring || []), ...AUTO_BRING.filter(([re]) => re.te
 function dayPager() {
   const [lo, hi] = dayRange(), d = new Date(viewDay() + 'T12:00');
   const label = d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'short' });
+  const shortL = d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); // phones, other days
   return `<div class="pager"><button class="btn" data-day-go="-1" ${dayOff <= lo ? 'disabled' : ''} aria-label="Previous day">‹</button>
-    <label class="pickdate"><b>${label}${dayOff === 0 ? ' · Today' : ''}</b><span aria-hidden="true">▾</span>
+    <label class="pickdate"><b>${dayOff === 0 ? label + ' · Today' : `<span class="dl">${label}</span><span class="ds">${shortL}</span>`}</b><span aria-hidden="true">▾</span>
       <input type="date" id="dayPick" value="${viewDay()}" min="${ymd(addDays(now(), lo))}" max="${ymd(addDays(now(), hi))}" aria-label="Pick a date"></label>
     <button class="btn" data-day-go="1" ${dayOff >= hi ? 'disabled' : ''} aria-label="Next day">›</button>
     ${dayOff ? '<button class="btn backtoday" data-day-go="0">Back to today</button>' : ''}</div>`;
@@ -269,9 +270,9 @@ function vToday() {
   const hw = homeworkList(), acts = activitiesOn(v), pick = pickupsOn(v), next = activitiesOn(tm);
   const prep = [...new Set(next.flatMap(packFor))];
   return `${dayPager()}<div class="grid4">
-    <div class="panel"><h2>Homework</h2><h3 class="sub">Daily</h3>${readRow()}${mathRow()}
+    <div class="panel hwp"><h2>Homework</h2><h3 class="sub">Daily</h3>${readRow()}${mathRow()}
       <h3 class="sub">Special</h3>${linkedHw(v).map(n => linkedRow(n, v)).join('')}${hw.length ? hw.map(hwRow).join('') : linkedHw(v).length ? '' : '<div class="empty">Add homework in + Add.</div>'}</div>
-    <div class="panel"><h2>Activities</h2><h3 class="sub spacer" aria-hidden="true">Daily</h3>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities.</div>'}</div>
+    <div class="panel actp"><h2>Activities</h2><h3 class="sub spacer" aria-hidden="true">Daily</h3>${acts.length ? acts.map(actRow).join('') : '<div class="empty">No activities.</div>'}</div>
     <div class="panel pickp"><h2>Pickup</h2>${pick.length ? pick.map(pickRow).join('') : '<div class="empty">No pickup set. Add one in + Add.</div>'}</div>
     <div class="panel prep"><h2>Pack for Tomorrow</h2>
       ${prep.length ? `<div class="bring">${prep.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : '<div class="empty">Nothing to pack.</div>'}</div>
