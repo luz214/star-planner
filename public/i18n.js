@@ -12,7 +12,9 @@
   if (lang !== 'zh') return;
 
   const D = {
-    'Sign in with your email and password.': '用邮箱和密码登录。', 'Sign in': '登录', 'No password yet? Email me a sign-in link': '还没有密码？给我发登录链接',
+    'Sign in with your email and password.': '用邮箱和密码登录。', 'Signing in…': '正在登录…', "Can't reach the server. Check the internet and try again.": '连不上服务器，请检查网络后再试。',
+    "Can't reach the server. Showing saved data; changes won't save until it reconnects.": '连不上服务器。现在显示的是上次保存的内容，连上之前改动不会保存。',
+    "Can't reach the server": '连不上服务器', 'Check the internet and try again.': '请检查网络后再试。', 'Try again': '再试一次', 'Sign in': '登录', 'No password yet? Email me a sign-in link': '还没有密码？给我发登录链接',
     'Try with sample data': '用示例数据试试', 'Email or password is not right.': '邮箱或密码不对。', 'Too many emails just now. Wait about an hour.': '刚才发的邮件太多了，请等大约一小时。',
     'Check your email and open the link in Safari. Then set a password under + Add, and use it here.': '请查收邮件，在 Safari 打开链接。然后在“+ 添加”里设置密码，再回来这里登录。',
     'Today': '今天', 'Tomorrow': '明天', 'This week': '本周', 'Seesaw': 'Seesaw', 'Weekly books': '每周阅读', '+ Add': '+ 添加', 'Edit': '编辑', 'To confirm': '待确认',

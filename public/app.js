@@ -10,7 +10,18 @@ if (!configured && !demoOn) {
   document.getElementById('loginMsg').textContent = 'Not connected to the database yet. You can try it with sample data.';
   throw new Error('planner: not configured');
 }
-const sb = demoOn ? window.makeDemoClient() : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+// Network: every database call gives up after 15 s, and a banner says when the server can't be reached.
+// SUPABASE_PROXY_URL (config.js) is a relay on a domain that works in China without VPN; the login key stays the same either way.
+const AUTH_KEY = 'sb-' + new URL(cfg.SUPABASE_URL || 'https://x.y').hostname.split('.')[0] + '-auth-token';
+const CACHE_KEY = 'planner-cache-v1';
+function setNet(ok) { const b = document.getElementById('netBar'); if (b) b.hidden = ok || demoOn; }
+function netFetch(u, o = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+  if (o.signal) o.signal.addEventListener('abort', () => ctl.abort());
+  return fetch(u, { ...o, signal: ctl.signal }).then(r => { setNet(true); return r; }, e => { setNet(false); throw e; }).finally(() => clearTimeout(t));
+}
+const sb = demoOn ? window.makeDemoClient() : window.supabase.createClient(cfg.SUPABASE_PROXY_URL || cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY,
+  { auth: { storageKey: AUTH_KEY }, global: { fetch: netFetch } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL = {homework:'var(--red)', class:'var(--sky)', event:'var(--plum)', library:'var(--grass)', pickup:'var(--sun)'};
@@ -30,31 +41,51 @@ const now = () => new Date();
 const today = () => ymd(now());
 
 // ---------- auth ----------
+// The login is kept on this device. If the server can't be reached, the app still opens with the last saved data.
+const savedUser = () => { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null')?.user || null; } catch (e) { return null; } };
+const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } };
+function useCache(c) {
+  family = c.family; child = c.child || 'My'; items = c.items || []; done = new Set(c.done || []); inbox = c.inbox || []; reading = c.reading || []; seesaw = c.seesaw || []; practice = c.practice || [];
+  $('hello').textContent = `${child}'s week`; render();
+}
+let live = false, subbed = false;
 async function boot() {
+  // Show the saved copy straight away; the server check (which can take a while on a bad network) follows.
+  const su = demoOn ? null : savedUser(), c = demoOn ? null : readCache();
+  if (su && c && c.uid === su.id && c.family && !live) { $('login').hidden = true; $('app').hidden = false; useCache(c); }
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { $('login').hidden = false; $('app').hidden = true; return; }
+  const user = session?.user || su;
+  if (!user) { live = false; $('login').hidden = false; $('app').hidden = true; return; }
   $('login').hidden = true; $('app').hidden = false;
+  const cached = !!(c && c.uid === user.id && c.family);
+  const offline = () => { setNet(false); if (!cached) $('view').innerHTML = `<div class="panel"><h2>Can't reach the server</h2><p>Check the internet and try again.</p><button class="btn" data-act="retry">Try again</button></div>`; };
+  if (!session) return offline();
   await sb.rpc('claim_membership');
-  const { data: mem } = await sb.from('members').select('family_id, families(child_name)').eq('user_id', session.user.id).limit(1);
-  if (!mem || !mem.length) { $('view').innerHTML = `<div class="panel"><h2>Almost there</h2><p>${esc(session.user.email)} is not in a family yet. Ask Mom to add this email.</p><button class="btn" data-act="logout">Sign out</button></div>`; return; }
+  const { data: mem, error } = await sb.from('members').select('family_id, families(child_name)').eq('user_id', user.id).limit(1);
+  if (error) return offline();
+  if (!mem || !mem.length) { $('view').innerHTML = `<div class="panel"><h2>Almost there</h2><p>${esc(user.email)} is not in a family yet. Ask Mom to add this email.</p><button class="btn" data-act="logout">Sign out</button></div>`; return; }
   family = mem[0].family_id; child = mem[0].families?.child_name || 'My';
   $('hello').textContent = `${child}'s week`;
   await load();
-  sb.channel('fam').on('postgres_changes', { event: '*', schema: 'public' }, load).subscribe();
+  live = true;
+  if (!subbed) { subbed = true; sb.channel('fam').on('postgres_changes', { event: '*', schema: 'public' }, load).subscribe(); }
 }
 // Email + password works inside the Home Screen app (a link from email would open Safari instead).
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true; $('loginMsg').textContent = 'Signing in…';
   const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
-  if (error) $('loginMsg').textContent = /invalid/i.test(error.message) ? 'Email or password is not right.' : `Could not sign in: ${error.message}`;
+  btn.disabled = false;
+  if (!error) { $('loginMsg').textContent = ''; return; }
+  const net = error.name === 'AuthRetryableFetchError' || !error.status || /fetch|network|abort/i.test(error.message);
+  $('loginMsg').textContent = net ? "Can't reach the server. Check the internet and try again."
+    : /invalid/i.test(error.message) ? 'Email or password is not right.' : `Could not sign in: ${error.message}`;
 });
-$('sendLink').addEventListener('click', async () => {
-  if (!$('email').reportValidity()) return;
-  const { error } = await sb.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-  $('loginMsg').textContent = error ? (/rate|limit/i.test(error.message) ? 'Too many emails just now. Wait about an hour.' : `Could not send: ${error.message}`)
-    : 'Check your email and open the link in Safari. Then set a password under + Add, and use it here.';
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === 'SIGNED_OUT') { live = false; try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
+  if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || (ev === 'TOKEN_REFRESHED' && !live)) boot();
 });
-sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !live && !demoOn && savedUser()) boot(); });
 
 // ---------- data ----------
 async function load() {
@@ -67,7 +98,9 @@ async function load() {
     sb.from('seesaw_check').select('*').eq('family_id', family).gte('week_start', since),
     sb.from('practice_log').select('*').eq('family_id', family).gte('day', since)
   ]);
+  if ([a, b, c, r, ss, pr].some(x => x.error)) { setNet(false); return; } // keep what is on screen
   items = a.data || []; done = new Set((b.data || []).map(r => r.item_id + '|' + r.day)); inbox = c.data || []; reading = r.data || []; seesaw = ss.data || []; practice = pr.data || [];
+  if (!demoOn) try { localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: (await sb.auth.getSession()).data.session?.user?.id, family, child, items, done: [...done], inbox, reading, seesaw, practice })); } catch (e) {}
   render();
 }
 const keyDay = it => it.kind === 'class' ? today() : (it.on_date || today());
@@ -410,6 +443,7 @@ document.addEventListener('click', async e => {
     await sb.from('inbox').update({ status: 'added' }).eq('id', m.id); load(); }
   else if (d.no) { await sb.from('inbox').update({ status: 'ignored' }).eq('id', d.no); load(); }
   else if (d.act === 'logout') { await sb.auth.signOut(); }
+  else if (d.act === 'retry') { boot(); }
   else if (d.act === 'reset' && sb.demo) { sb.reset(); load(); }
 });
 document.addEventListener('change', async e => {
